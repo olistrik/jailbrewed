@@ -23,6 +23,7 @@ Do you want a working open Pill now? See [Related work](#related-work).
 | `pill/` | RAPT Pill: firmware, hardware probe, hardware map (`HARDWARE.md`), test logs |
 | `crates/serial-ota/` | Firmware update and control over the UART0 console, for any ESP-IDF device |
 | `tools/serial_ota.py` | Host side of the serial update |
+| `docs/decisions/` | Architecture decision records (ADRs): why the project is built this way |
 
 The firmware is in Rust, on ESP-IDF (`std`), with [esp-rs](https://github.com/esp-rs).
 

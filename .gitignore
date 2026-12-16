@@ -8,6 +8,7 @@
 !/pill/
 !/crates/
 !/tools/
+!/docs/
 
 # Never publish a flash dump, wherever it is.
 *.bin
