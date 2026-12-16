@@ -39,6 +39,7 @@ The backup holds your Wi-Fi credentials, the device certificates and keys.
 | Project | What it is |
 |---|---|
 | [OpenPill](https://github.com/keredson/openpill) | Open firmware for the RAPT Pill in C (ESP-IDF, GPL-3.0), with the same goal as this project. It already has Bluetooth and Wi-Fi reporting, a web app and Bluetooth updates. Its battery formula is in our `HARDWARE.md`. |
+| [rapt-pill-interopt](https://github.com/lichuu/rapt-pill-interopt) | Replacement firmware for the RAPT Pill in C (ESP-IDF), with a browser flasher, and reverse-engineering notes and scripts (Ghidra): the GATT table, the HTTP handlers, captured REST payloads. |
 | [Rapt-Details](https://github.com/BestEnemies/Rapt-Details) | Reverse-engineering notes for RAPT devices: a Pill teardown and firmware analysis, the Bluetooth protocols of the Pill, Laser Level and FridgeG5 chamber, and a replacement firmware for the chamber screen. |
 | [RaptHooker](https://github.com/roguecode/BrewHooker) | A local dashboard for RAPT Pills and other hydrometers (TypeScript, GPL-3.0), on a Raspberry Pi or in Docker. It decodes the Pill BLE broadcasts (v1 and v2), so it also receives jailbrewed. It forwards readings by webhook to Grainfather, Brewfather, Home Assistant and others, and accepts ESP32 relays (ESPHome) near the fermenter for a host without Bluetooth. |
 | [rapt-ble](https://github.com/sairon/rapt-ble) | The Python parser of the Pill BLE broadcasts that the Home Assistant RAPT Bluetooth integration uses. With an ESPHome Bluetooth proxy, Home Assistant also receives jailbrewed. |
