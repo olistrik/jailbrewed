@@ -10,7 +10,7 @@ RAPT and KegLand are trademarks of their owners.
 
 | Device | Folder | State |
 |---|---|---|
-| RAPT Pill (hydrometer) | [`pill/`](pill/) | Early. The firmware reads tilt, gravity (with the stock calibration), temperature and battery, broadcasts them over Bluetooth in the RAPT format, takes settings over Bluetooth, sleeps and wakes on motion. Updates go over the serial port; Bluetooth updates are next. Not tested in a fermenter yet. |
+| RAPT Pill (hydrometer) | [`pill/`](pill/) | Early. The firmware reads tilt, gravity (with the stock calibration), temperature and battery, broadcasts them over Bluetooth in the RAPT format, takes settings and firmware updates over Bluetooth, sleeps and wakes on motion. Not tested in a fermenter yet. |
 
 Other RAPT devices can follow. Each device gets its own folder.
 

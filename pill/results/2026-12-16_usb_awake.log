@@ -1,0 +1,59 @@
+   0.01  
+   0.17  I (10152) firmware: X =    78 mg, Y =  -889 mg, Z =   360 mg, tilt = 85.35 deg, SG = -, T = 22.81 C, ADC2 = -88 (4191 mV, 99 %), USB on
+   0.17  I (10152) esp_idf_svc::ota: Dropped
+   1.57  I (11562) firmware: X =    80 mg, Y =  -888 mg, Z =   358 mg, tilt = 85.22 deg, SG = -, T = 22.81 C, ADC2 = -89 (4193 mV, 99 %), USB on
+   1.58  I (11562) esp_idf_svc::ota: Dropped
+   2.98  I (12972) firmware: X =    81 mg, Y =  -885 mg, Z =   358 mg, tilt = 85.18 deg, SG = -, T = 22.81 C, ADC2 = -88 (4191 mV, 99 %), USB on
+   2.98  I (12972) esp_idf_svc::ota: Dropped
+   4.39  I (14382) firmware: X =    82 mg, Y =  -890 mg, Z =   359 mg, tilt = 85.12 deg, SG = -, T = 22.81 C, ADC2 = -88 (4191 mV, 99 %), USB on
+   4.39  I (14382) esp_idf_svc::ota: Dropped
+   5.80  I (15792) firmware: X =    82 mg, Y =  -887 mg, Z =   357 mg, tilt = 85.08 deg, SG = -, T = 22.81 C, ADC2 = -89 (4193 mV, 99 %), USB on
+   5.80  I (15792) esp_idf_svc::ota: Dropped
+   7.21  I (17202) firmware: X =    83 mg, Y =  -890 mg, Z =   358 mg, tilt = 85.08 deg, SG = -, T = 22.81 C, ADC2 = -88 (4191 mV, 99 %), USB on
+   7.21  I (17202) esp_idf_svc::ota: Dropped
+   8.62  I (18612) firmware: X =    81 mg, Y =  -890 mg, Z =   363 mg, tilt = 85.20 deg, SG = -, T = 22.81 C, ADC2 = -89 (4193 mV, 99 %), USB on
+   8.62  I (18612) esp_idf_svc::ota: Dropped
+  10.03  I (20022) firmware: X =    80 mg, Y =  -888 mg, Z =   360 mg, tilt = 85.24 deg, SG = -, T = 22.81 C, ADC2 = -88 (4191 mV, 99 %), USB on
+  10.03  I (20022) esp_idf_svc::ota: Dropped
+  11.44  I (21432) firmware: X =    79 mg, Y =  -888 mg, Z =   361 mg, tilt = 85.26 deg, SG = -, T = 22.81 C, ADC2 = -88 (4191 mV, 99 %), USB on
+  11.44  I (21432) esp_idf_svc::ota: Dropped
+  12.85  I (22842) firmware: X =    80 mg, Y =  -888 mg, Z =   360 mg, tilt = 85.23 deg, SG = -, T = 22.81 C, ADC2 = -88 (4191 mV, 99 %), USB on
+  12.85  I (22842) esp_idf_svc::ota: Dropped
+  14.25  I (24252) firmware: X =    80 mg, Y =  -887 mg, Z =   356 mg, tilt = 85.24 deg, SG = -, T = 22.81 C, ADC2 = -88 (4191 mV, 99 %), USB on
+  14.26  I (24252) esp_idf_svc::ota: Dropped
+  15.66  I (25662) firmware: X =    82 mg, Y =  -887 mg, Z =   360 mg, tilt = 85.13 deg, SG = -, T = 22.81 C, ADC2 = -88 (4191 mV, 99 %), USB on
+  15.66  I (25662) esp_idf_svc::ota: Dropped
+  17.07  I (27072) firmware: X =    80 mg, Y =  -889 mg, Z =   360 mg, tilt = 85.21 deg, SG = -, T = 22.81 C, ADC2 = -88 (4191 mV, 99 %), USB on
+  17.07  I (27072) esp_idf_svc::ota: Dropped
+  18.48  I (28482) firmware: X =    78 mg, Y =  -887 mg, Z =   359 mg, tilt = 85.35 deg, SG = -, T = 22.81 C, ADC2 = -89 (4193 mV, 99 %), USB on
+  18.48  I (28482) esp_idf_svc::ota: Dropped
+  19.89  I (29892) firmware: X =    79 mg, Y =  -889 mg, Z =   361 mg, tilt = 85.30 deg, SG = -, T = 22.81 C, ADC2 = -89 (4193 mV, 99 %), USB on
+  19.89  I (29892) esp_idf_svc::ota: Dropped
+  21.30  I (31302) firmware: X =    81 mg, Y =  -889 mg, Z =   360 mg, tilt = 85.19 deg, SG = -, T = 22.88 C, ADC2 = -88 (4191 mV, 99 %), USB on
+  21.30  I (31302) esp_idf_svc::ota: Dropped
+  22.71  I (32712) firmware: X =    83 mg, Y =  -889 mg, Z =   359 mg, tilt = 85.06 deg, SG = -, T = 22.81 C, ADC2 = -88 (4191 mV, 99 %), USB on
+  22.71  I (32712) esp_idf_svc::ota: Dropped
+  24.12  I (34122) firmware: X =    81 mg, Y =  -889 mg, Z =   360 mg, tilt = 85.18 deg, SG = -, T = 22.81 C, ADC2 = -89 (4193 mV, 99 %), USB on
+  24.12  I (34122) esp_idf_svc::ota: Dropped
+  25.53  I (35532) firmware: X =    78 mg, Y =  -890 mg, Z =   356 mg, tilt = 85.35 deg, SG = -, T = 22.81 C, ADC2 = -88 (4191 mV, 99 %), USB on
+  25.53  I (35532) esp_idf_svc::ota: Dropped
+  26.94  I (36942) firmware: X =    82 mg, Y =  -889 mg, Z =   363 mg, tilt = 85.14 deg, SG = -, T = 22.88 C, ADC2 = -89 (4193 mV, 99 %), USB on
+  26.94  I (36942) esp_idf_svc::ota: Dropped
+  28.35  I (38352) firmware: X =    82 mg, Y =  -891 mg, Z =   358 mg, tilt = 85.14 deg, SG = -, T = 22.81 C, ADC2 = -89 (4193 mV, 99 %), USB on
+  28.35  I (38352) esp_idf_svc::ota: Dropped
+  29.76  I (39762) firmware: X =    82 mg, Y =  -889 mg, Z =   359 mg, tilt = 85.14 deg, SG = -, T = 22.81 C, ADC2 = -88 (4191 mV, 99 %), USB on
+  29.76  I (39762) esp_idf_svc::ota: Dropped
+  31.17  I (41172) firmware: X =    78 mg, Y =  -890 mg, Z =   361 mg, tilt = 85.35 deg, SG = -, T = 22.88 C, ADC2 = -88 (4191 mV, 99 %), USB on
+  31.17  I (41172) esp_idf_svc::ota: Dropped
+  32.58  I (42582) firmware: X =    78 mg, Y =  -888 mg, Z =   360 mg, tilt = 85.35 deg, SG = -, T = 22.88 C, ADC2 = -89 (4193 mV, 99 %), USB on
+  32.58  I (42582) esp_idf_svc::ota: Dropped
+  33.98  I (43992) firmware: X =    81 mg, Y =  -889 mg, Z =   360 mg, tilt = 85.20 deg, SG = -, T = 22.88 C, ADC2 = -89 (4193 mV, 99 %), USB on
+  33.98  I (43992) esp_idf_svc::ota: Dropped
+  35.39  I (45402) firmware: X =    78 mg, Y =  -888 mg, Z =   360 mg, tilt = 85.35 deg, SG = -, T = 22.88 C, ADC2 = -88 (4191 mV, 99 %), USB on
+  35.39  I (45402) esp_idf_svc::ota: Dropped
+  36.80  I (46812) firmware: X =    80 mg, Y =  -891 mg, Z =   362 mg, tilt = 85.22 deg, SG = -, T = 22.88 C, ADC2 = -89 (4193 mV, 99 %), USB on
+  36.80  I (46812) esp_idf_svc::ota: Dropped
+  38.21  I (48222) firmware: X =    81 mg, Y =  -889 mg, Z =   362 mg, tilt = 85.15 deg, SG = -, T = 22.88 C, ADC2 = -88 (4191 mV, 99 %), USB on
+  38.21  I (48222) esp_idf_svc::ota: Dropped
+  39.62  I (49632) firmware: X =    81 mg, Y =  -889 mg, Z =   359 mg, tilt = 85.19 deg, SG = -, T = 22.88 C, ADC2 = -89 (4193 mV, 99 %), USB on
+  39.62  I (49632) esp_idf_svc::ota: Dropped

@@ -6,9 +6,9 @@
 //! 2. Reads the LIS3DH (X/Y/Z, aux ADC2 = battery), the TMP1075 and the USB power status.
 //! 3. Broadcasts the RAPT v2 metrics packet over BLE during the wake window, and offers the
 //!    GATT service for status, settings and commands (see `ble`).
-//! 4. Waits `WINDOW_MS` for a serial command or a BLE connection. Either keeps the Pill awake
-//!    (sensor line, broadcast and status update every second) until `SLEEP` (serial), the
-//!    `"sleep"` command (BLE) or the end of the BLE connection.
+//! 4. Waits `WINDOW_MS` for a serial command or a BLE connection. Either, or USB power, keeps
+//!    the Pill awake (sensor line, broadcast and status update every second) until `SLEEP`
+//!    (serial), the `"sleep"` command (BLE), or until the connection and USB power both end.
 //! 5. Deep sleep, with wake on a timer (setting `sleep_s`) or on motion (LIS3DH INT1, ext1).
 //!
 //! The stock bootloader has app rollback enabled: the app marks itself valid when the update
@@ -30,8 +30,6 @@ use serial_ota::{STAY_AWAKE, UPDATE_ACTIVE};
 
 /// Time after each wake in which a serial command or a BLE connection keeps the Pill awake.
 const WINDOW_MS: u32 = 3000;
-/// The same with USB power: long enough for a BLE connection from a slow central.
-const WINDOW_USB_MS: u32 = 10_000;
 /// ADC2 settles within one LIS3DH sample (40 ms at 25 Hz) after the divider turns on.
 /// Wait for two samples.
 const DIVIDER_SETTLE_MS: u32 = 80;
@@ -95,6 +93,7 @@ fn report(r: &Reading, cal: &Calibration, ble_on: bool) {
             "battery_mv": mv,
             "battery_pct": pct.round(),
             "usb_power": r.usb_power,
+            "update_active": UPDATE_ACTIVE.load(Ordering::Relaxed),
             "xyz_mg": [x, y, z],
         });
         ble::set_status(&status.to_string());
@@ -142,8 +141,7 @@ fn main() -> anyhow::Result<()> {
     let p = Peripherals::take()?;
 
     // Serial update first: if the rest fails, the update path still works.
-    let update_path_ok = serial_ota::start(p.uart0, p.pins.gpio1, p.pins.gpio3, program_id("firmware"))?;
-    serial_ota::confirm_running_app(update_path_ok)?;
+    let serial_ok = serial_ota::start(p.uart0, p.pins.gpio1, p.pins.gpio3, program_id("firmware"))?;
 
     let charger = PinDriver::input(p.pins.gpio23, Pull::Up)?;
 
@@ -198,16 +196,24 @@ fn main() -> anyhow::Result<()> {
         log::info!("settings: {:?}", settings::current());
         ble::start_server();
     }
+    // App rollback: mark this app valid only when both update paths run. Without NVS, BLE
+    // stays off on purpose, so the serial path alone counts then.
+    serial_ota::confirm_running_app(serial_ok)?;
     read_and_report(&mut i2c, &charger, &cal, nvs_ok);
 
-    // Serial window, then stay awake while a host talks to the Pill.
-    let window = if charger.is_low() { WINDOW_USB_MS } else { WINDOW_MS };
+    // Serial window. Then stay awake while USB power is connected (the battery does not
+    // matter then, and BLE stays connectable), or while a host talks to the Pill.
     let mut waited = 0;
-    while waited < window && !STAY_AWAKE.load(Ordering::Relaxed) && !ble::connected() {
+    while waited < WINDOW_MS && !STAY_AWAKE.load(Ordering::Relaxed) && !ble::connected() && !charger.is_low() {
         FreeRtos::delay_ms(100);
         waited += 100;
     }
-    while STAY_AWAKE.load(Ordering::Relaxed) || UPDATE_ACTIVE.load(Ordering::Relaxed) || ble::connected() {
+    let mut usb_logged = false;
+    while charger.is_low() || STAY_AWAKE.load(Ordering::Relaxed) || UPDATE_ACTIVE.load(Ordering::Relaxed) || ble::connected() {
+        if charger.is_low() && !usb_logged {
+            log::info!("USB power: staying awake until it is disconnected or `sleep`");
+            usb_logged = true;
+        }
         FreeRtos::delay_ms(1000);
         if ble::take_sleep_request() {
             STAY_AWAKE.store(false, Ordering::Relaxed);

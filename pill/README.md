@@ -8,12 +8,12 @@ The pins, the sensors and how the stock firmware uses them are in [HARDWARE.md](
 
 | Program | What it does |
 |---|---|
-| `firmware` | Each wake: reads tilt, gravity, temperature, battery and USB power, broadcasts them over BLE, and waits 3 s (10 s with USB power) for a serial command or a BLE connection. Then deep sleep until the next wake (setting `sleep_s`) or motion. |
+| `firmware` | Each wake: reads tilt, gravity, temperature, battery and USB power, broadcasts them over BLE, and waits 3 s for a serial command or a BLE connection. Then deep sleep until the next wake (setting `sleep_s`) or motion. With USB power it stays awake and updates the broadcast every second. |
 | `probe` | Hardware tests: GPIO5, the LIS3DH interrupt lines, the effect of GPIO5 on the ADCs, ADC2 settling. Then a status line every 10 s. It does not sleep. |
 
 Both programs run the serial update (crate [`serial-ota`](../crates/serial-ota/)), so you can
-change programs without download mode. Both mark themselves valid only when the serial update
-runs. The stock bootloader has app rollback enabled, so a broken program goes back to the
+change programs without download mode. The `firmware` can also be updated over Bluetooth (see
+below). A program marks itself valid only when its update paths run. The stock bootloader has app rollback enabled, so a broken program goes back to the
 previous one at the next reset.
 
 ## Tested hardware
@@ -110,9 +110,20 @@ python3 ../tools/jb_ble.py sleep
 ```
 
 Settings: `sleep_s` (10 to 86400, the time between wakes) and `name` (the BLE name).
-**A settings write needs USB power on the Pill** ([ADR 0003](../docs/decisions/0003-ble-config-and-ota-need-usb-power.md)).
-Reads and the commands `stay`, `sleep` and `reboot` work without it. A BLE connection keeps
-the Pill awake until it ends or until `sleep`.
+**A settings write and a firmware update need USB power on the Pill**
+([ADR 0003](../docs/decisions/0003-ble-config-and-ota-need-usb-power.md)). Reads and the
+commands `stay`, `sleep` and `reboot` work without it. A BLE connection keeps the Pill awake
+until it ends or until `sleep`. With USB power the Pill stays awake, so it is always
+connectable.
+
+Firmware update over Bluetooth (about 25 s for a 940 KB image on Linux):
+
+```sh
+python3 ../tools/jb_ble.py ota target/firmware.bin
+```
+
+The new firmware starts as "pending verify". If it does not mark itself valid, the next
+reset starts the previous firmware again. The serial update stays available as a fallback.
 
 ## Restore the stock firmware
 

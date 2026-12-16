@@ -8,6 +8,7 @@ Usage:
   jb_ble.py [--name N | --address A] set key=value [key=value ...]
   jb_ble.py [--name N | --address A] sleep | stay | reboot
   jb_ble.py [--name N | --address A] watch [seconds]   status notifications
+  jb_ble.py [--name N | --address A] ota <image.bin>    firmware update (needs USB power)
 
 A sleeping Pill wakes every `sleep_s` seconds (or on motion) for a few seconds. The tool
 waits up to --wait seconds (default 60) for it. A connection keeps the Pill awake; `sleep`
@@ -21,12 +22,15 @@ import asyncio
 import json
 import struct
 import sys
+import time
+import zlib
 
 from bleak import BleakClient, BleakScanner
 from bleak.exc import BleakError
 
 BASE = "6a627277-{:04x}-4f6c-b5a1-2d6b3c9e0f11"
 STATUS, SETTINGS, COMMAND = BASE.format(0x0101), BASE.format(0x0102), BASE.format(0x0103)
+OTA_CTRL, OTA_DATA = BASE.format(0x0201), BASE.format(0x0202)
 RAPT_COMPANY = 0x4152
 ATT_ERRORS = {0x80: "USB power required (ADR 0003)", 0x81: "invalid value"}
 
@@ -127,9 +131,72 @@ async def command(c, args):
             if args.cmd != "reboot":  # a reboot drops the link before the response
                 sys.exit(f"refused: {att_error(e)}")
         print("ok")
+    elif args.cmd == "ota":
+        await ota(c, args)
     elif args.cmd == "watch":
         await c.start_notify(STATUS, lambda _, data: print(data.decode()))
         await asyncio.sleep(args.seconds)
+
+
+async def ota(c, args):
+    image = open(args.image, "rb").read()
+    if image[:1] != b"\xe9":
+        sys.exit(f"{args.image} is not an ESP app image (no 0xE9 magic byte)")
+    crc = zlib.crc32(image)
+    print(f"image {args.image}: {len(image)} bytes, crc32 {crc:08x}")
+    old = json.loads(await c.read_gatt_char(STATUS)).get("build")
+    print(f"running: {old}")
+
+    replies = asyncio.Queue()
+    await c.start_notify(OTA_CTRL, lambda _, d: replies.put_nowait(d.decode()))
+
+    async def reply(timeout):
+        r = await asyncio.wait_for(replies.get(), timeout)
+        if r.startswith("ERR"):
+            sys.exit(f"device: {r}")
+        return r
+
+    try:
+        await c.write_gatt_char(OTA_CTRL, f"begin {len(image)} {crc:08x}".encode(), response=True)
+    except BleakError as e:
+        sys.exit(f"refused: {att_error(e)}")
+    print("erasing the other slot ...")
+    r = await reply(60)
+    if not r.startswith("READY"):
+        sys.exit(f"unexpected answer: {r}")
+    block = int(r.split()[1])
+    # BlueZ reports the default MTU (23) until it is asked for the negotiated one.
+    acquire = getattr(c._backend, "_acquire_mtu", None)
+    if acquire is not None:
+        await acquire()
+    packet = c.mtu_size - 3 - 4  # ATT header, offset
+    print(f"MTU {c.mtu_size}, {packet} bytes per packet, {block} bytes per block")
+
+    offset, retries, t0 = 0, 0, time.time()
+    while offset < len(image):
+        end = min(offset + block, len(image))
+        for p in range(offset, end, packet):
+            chunk = image[p:min(p + packet, end)]
+            await c.write_gatt_char(OTA_DATA, struct.pack("<I", p) + chunk, response=False)
+        r = await reply(10)
+        word, value = r.split()[0], int(r.split()[1])
+        if word == "RETRY":
+            retries += 1
+            if retries > 20:
+                sys.exit("too many retries")
+            await asyncio.sleep(0.2)
+            # Drop answers to packets that were already in flight.
+            while not replies.empty():
+                replies.get_nowait()
+        offset = value
+        rate = offset / 1024 / max(time.time() - t0, 0.001)
+        print(f"\r  {offset}/{len(image)} bytes ({100 * offset // len(image)}%), {rate:.1f} KB/s, retries {retries}", end="", flush=True)
+    print()
+    await c.write_gatt_char(OTA_CTRL, b"end", response=True)
+    r = await reply(30)
+    if r != "DONE":
+        sys.exit(f"unexpected answer: {r}")
+    print(f"device: DONE in {time.time() - t0:.1f} s, it restarts now")
 
 
 def main():
@@ -144,6 +211,8 @@ def main():
         sub.add_parser(name)
     p = sub.add_parser("set")
     p.add_argument("values", nargs="+")
+    p = sub.add_parser("ota")
+    p.add_argument("image")
     p = sub.add_parser("watch")
     p.add_argument("seconds", nargs="?", type=float, default=30)
     args = ap.parse_args()

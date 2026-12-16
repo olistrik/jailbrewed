@@ -25,6 +25,8 @@
 //!   The bootloader starts the new app with state PENDING_VERIFY. If the new app does not
 //!   mark itself valid before the next reset, the bootloader starts this app again.
 
+pub mod session;
+
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
@@ -173,7 +175,10 @@ fn listen(uart: &UartDriver) {
                     reply("#OTA ERR usage: OTA <size> <crc32 hex>");
                     continue;
                 };
-                UPDATE_ACTIVE.store(true, Ordering::Relaxed);
+                if UPDATE_ACTIVE.compare_exchange(false, true, Ordering::AcqRel, Ordering::Relaxed).is_err() {
+                    reply("#OTA ERR another update runs");
+                    continue;
+                }
                 match update(uart, size, crc) {
                     Ok(()) => {
                         reply("#OTA DONE");
