@@ -75,8 +75,8 @@ fn check(path: &std::path::Path) -> Result<String, String> {
         if d.is_u64() && !v.is_u64() {
             return Err(format!("`{k}` must be a whole number"));
         }
-        if k == "wifi_pass" && v.as_str() == Some(settings_model::PASSWORD_MASK) {
-            return Err("`wifi_pass` is the masked value from a settings read, not the password".into());
+        if settings_model::SECRET_FIELDS.contains(&k.as_str()) && v.as_str() == Some(settings_model::PASSWORD_MASK) {
+            return Err(format!("`{k}` is the masked value from a settings read, not the password"));
         }
     }
     let patch = serde_json::Value::Object(patch);

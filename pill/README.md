@@ -148,10 +148,14 @@ Android phone; HTTPS, MQTT and the 15-minute interval on battery are not tested 
 the topic). A wake sends one report in the iSpindel JSON format when `wifi_interval_s` (at
 least 900 s, the default) has passed since the last report. Wakes between reports only
 broadcast over BLE. Grainfather and Brewfather take at most one reading each 15 minutes. With `portal`, the
-Pill also opens an access point `jailbrewed-setup` with a setup page, only in the pairing
-window and only when no report is configured. To open it, disconnect USB, wait 30 s and
-connect USB again. The phone shows the page by itself; else open `http://192.168.4.1/`. After
-a save that sets up Wi-Fi reports, the Pill restarts and sends its first report. Sizes: [docs/wifi-size.md](../docs/wifi-size.md).
+Pill also opens an access point `jailbrewed-setup` with a setup page. It starts only at a
+boot in the pairing window: disconnect USB, wait 30 s and connect USB again. If Wi-Fi reports
+are set up, that boot first sends a report at once (not after `wifi_interval_s`), to test the
+settings; the portal opens only when no report is set up or that report fails. The password is `jailbrewed` (setting `portal_pass`; reads show
+`********`). This default is public: change it if other people are in range. The phone shows
+the page by itself; else open `http://192.168.4.1/`. The access point stays open for 5
+minutes, and while a phone is connected up to 15 minutes. After a save that sets up Wi-Fi
+reports, the Pill restarts and sends its first report. Sizes: [docs/wifi-size.md](../docs/wifi-size.md).
 
 Firmware update over Bluetooth (about 25 s for a 940 KB image on Linux):
 

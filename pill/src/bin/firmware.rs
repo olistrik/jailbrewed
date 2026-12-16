@@ -288,31 +288,42 @@ fn main() -> anyhow::Result<()> {
         let modem = p.modem;
         let sysloop = esp_idf_svc::eventloop::EspSystemEventLoop::take()?;
         let s = settings::current();
-        if nvs_ok && s.wifi_report() && !wifi_due(wake_s, s.wifi_interval_s) {
+        // A boot in the pairing window follows a plug-in: the user is there. Then a report is
+        // sent at once, to test the settings, and the portal opens if they do not work.
+        let window = nvs_ok && ble::pairing_open();
+        let mut report_ok = false;
+        if nvs_ok && s.wifi_report() && !window && !wifi_due(wake_s, s.wifi_interval_s) {
             log::info!("Wi-Fi report not due: interval {} s", s.wifi_interval_s);
         } else if nvs_ok && s.wifi_report() {
             unsafe { std::ptr::addr_of_mut!(LAST_WIFI_WAKE).write(wake_s + 1) };
             let body = LAST_REPORT.lock().unwrap().clone();
-            match jailbrewed_pill::wifi::report(modem, sysloop, &s, &body) {
-                Ok(t) => log::info!("Wi-Fi report sent, {} ms", t.as_millis()),
+            match jailbrewed_pill::wifi::report(modem, sysloop.clone(), &s, &body) {
+                Ok(t) => {
+                    log::info!("Wi-Fi report sent, {} ms", t.as_millis());
+                    report_ok = true;
+                }
                 Err(e) => log::warn!("Wi-Fi report failed: {e}"),
             }
         } else {
-            // The portal is open to anyone in range: only in the pairing window (ADR 0004).
-            #[cfg(feature = "portal")]
-            if nvs_ok && ble::pairing_open() {
-                match jailbrewed_pill::portal::run(modem, sysloop, ble::pairing_open) {
-                    Ok(true) => {
-                        log::info!("portal: Wi-Fi reports configured, restarting");
-                        unsafe { sys::esp_restart() };
-                    }
-                    Ok(false) => {}
-                    Err(e) => log::error!("portal: {e}"),
-                }
-            }
-            #[cfg(not(feature = "portal"))]
-            let _ = (modem, sysloop);
+            drop(modem);
         }
+        // The portal is open to anyone in range: only in the pairing window (ADR 0004), and
+        // only when Wi-Fi reports are not set up or do not work.
+        #[cfg(feature = "portal")]
+        if window && !report_ok {
+            // The report (if any) has ended and dropped its modem instance.
+            let modem = unsafe { esp_idf_svc::hal::modem::Modem::steal() };
+            match jailbrewed_pill::portal::run(modem, sysloop) {
+                Ok(true) => {
+                    log::info!("portal: Wi-Fi reports configured, restarting");
+                    unsafe { sys::esp_restart() };
+                }
+                Ok(false) => {}
+                Err(e) => log::error!("portal: {e}"),
+            }
+        }
+        #[cfg(not(feature = "portal"))]
+        let _ = (window, report_ok, sysloop);
     }
 
     // Serial window. Then stay awake while USB power is connected (the battery does not

@@ -45,9 +45,15 @@ fn stations() -> i32 {
     }
 }
 
-/// Runs the portal while `keep_running` returns true, or until a save configures Wi-Fi
-/// reports. Returns true in that case: the caller restarts, so the next boot sends a report.
-pub fn run(modem: Modem<'static>, sysloop: EspSystemEventLoop, keep_running: impl Fn() -> bool) -> anyhow::Result<bool> {
+/// How long the portal stays open after it starts.
+const OPEN_S: u64 = 300;
+/// While a phone is connected, the portal stays open longer, up to this time after it starts.
+const OPEN_MAX_S: u64 = 900;
+
+/// Runs the portal for [`OPEN_S`] (longer while a phone is connected, up to [`OPEN_MAX_S`]),
+/// or until a save configures Wi-Fi reports. Returns true in that case: the caller restarts,
+/// so the next boot sends a report. Start it only in the pairing window (ADR 0004).
+pub fn run(modem: Modem<'static>, sysloop: EspSystemEventLoop) -> anyhow::Result<bool> {
     // The esp-idf-svc default access point offers 8.8.8.8 as the DNS server, so phones never
     // ask our DNS server and never find the portal. Offer our own address instead.
     let ap_ip = Ipv4Addr::new(192, 168, 4, 1);
@@ -65,7 +71,8 @@ pub fn run(modem: Modem<'static>, sysloop: EspSystemEventLoop, keep_running: imp
     let mut wifi = BlockingWifi::wrap(wifi, sysloop)?;
     wifi.set_configuration(&Configuration::AccessPoint(AccessPointConfiguration {
         ssid: AP_SSID.try_into().unwrap(),
-        auth_method: AuthMethod::None,
+        auth_method: AuthMethod::WPA2Personal,
+        password: settings::current().portal_pass.as_str().try_into().map_err(|_| anyhow::anyhow!("portal_pass too long"))?,
         channel: 1,
         max_connections: 2,
         ..Default::default()
@@ -130,11 +137,18 @@ pub fn run(modem: Modem<'static>, sysloop: EspSystemEventLoop, keep_running: imp
         Ok::<(), anyhow::Error>(())
     })?;
 
-    while keep_running() && !SAVED.load(Ordering::Relaxed) {
+    let start = std::time::Instant::now();
+    loop {
+        let open_s = start.elapsed().as_secs();
+        let phones = stations();
+        if SAVED.load(Ordering::Relaxed) || open_s >= OPEN_MAX_S || (open_s >= OPEN_S && phones <= 0) {
+            break;
+        }
         std::thread::sleep(Duration::from_secs(1));
         let status = serde_json::json!({ "portal": {
             "ip": ip.to_string(),
-            "stations": stations(),
+            "stations": phones,
+            "open_s": open_s,
             "dns_queries": DNS_QUERIES.load(Ordering::Relaxed),
             "http_requests": HTTP_REQUESTS.load(Ordering::Relaxed),
             "last_request": LAST_REQUEST.lock().unwrap().clone(),
