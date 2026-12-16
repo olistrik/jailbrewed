@@ -161,6 +161,9 @@ fn main() -> anyhow::Result<()> {
         p.write_volatile(p.read_volatile() + 1);
         p.read_volatile()
     };
+    if settings::provisioned_build() {
+        log::info!("this build holds settings from secrets.yml: do not share the image");
+    }
     log::info!("build {BUILD_ID}, slot {}, boot {boot}, wake: {}", serial_ota::running_slot(), wake_reason());
 
     let p = Peripherals::take()?;
@@ -240,6 +243,7 @@ fn main() -> anyhow::Result<()> {
         usb_last = usb;
     };
     if nvs_ok {
+        settings::provision();
         log::info!("settings: {:?}", settings::current().public());
         ble::start_server();
     }

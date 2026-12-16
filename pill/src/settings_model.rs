@@ -1,0 +1,88 @@
+//! The settings model, without ESP-IDF code: `build.rs` also uses it, to check `secrets.yml`.
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct Settings {
+    /// Deep sleep time between wakes, in seconds.
+    pub sleep_s: u32,
+    /// BLE name in the scan response.
+    pub name: String,
+    /// Wi-Fi network for reports; empty: no Wi-Fi.
+    pub wifi_ssid: String,
+    /// Wi-Fi password (empty for an open network). Reads show [`PASSWORD_MASK`] instead.
+    pub wifi_pass: String,
+    /// Where each wake sends its report: `http://`, `https://`, `mqtt://` or `mqtts://` URL
+    /// (MQTT: the path is the topic). Empty: no report over Wi-Fi.
+    pub push_url: String,
+}
+
+/// What a settings read shows for a password that is set. A write of this value keeps the
+/// stored password.
+pub const PASSWORD_MASK: &str = "********";
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            sleep_s: 20,
+            name: "jailbrewed Pill".into(),
+            wifi_ssid: String::new(),
+            wifi_pass: String::new(),
+            push_url: String::new(),
+        }
+    }
+}
+
+impl Settings {
+    pub fn validate(&self) -> Result<(), String> {
+        if !(10..=86_400).contains(&self.sleep_s) {
+            return Err("sleep_s must be 10..=86400".into());
+        }
+        // The scan response holds 31 bytes: 2 for the header, so at most 29 for the name.
+        if self.name.is_empty() || self.name.len() > 29 || !self.name.is_ascii() {
+            return Err("name must be 1..=29 ASCII characters".into());
+        }
+        if self.wifi_ssid.len() > 32 {
+            return Err("wifi_ssid must be at most 32 bytes".into());
+        }
+        if !self.wifi_pass.is_empty() && !(8..=63).contains(&self.wifi_pass.len()) {
+            return Err("wifi_pass must be empty or 8..=63 characters".into());
+        }
+        let schemes = ["http://", "https://", "mqtt://", "mqtts://"];
+        if !self.push_url.is_empty() && (self.push_url.len() > 200 || !schemes.iter().any(|p| self.push_url.starts_with(p))) {
+            return Err("push_url must be empty or an http(s):// or mqtt(s):// URL of at most 200 bytes".into());
+        }
+        Ok(())
+    }
+
+    /// The settings as a read shows them: the password masked.
+    pub fn public(&self) -> Settings {
+        let mut s = self.clone();
+        if !s.wifi_pass.is_empty() {
+            s.wifi_pass = PASSWORD_MASK.into();
+        }
+        s
+    }
+
+    /// These settings with the fields of a JSON object `patch` replaced. A `wifi_pass` equal
+    /// to [`PASSWORD_MASK`] keeps the password. The result is not validated.
+    pub fn merged(&self, patch: &serde_json::Value) -> Result<Settings, String> {
+        let mut value = serde_json::to_value(self).map_err(|e| e.to_string())?;
+        let (Some(obj), Some(patch)) = (value.as_object_mut(), patch.as_object()) else {
+            return Err("settings must be a JSON object".into());
+        };
+        for (k, v) in patch {
+            if k == "wifi_pass" && v.as_str() == Some(PASSWORD_MASK) {
+                continue; // a read-back of the masked value: keep the stored password
+            }
+            obj.insert(k.clone(), v.clone());
+        }
+        serde_json::from_value(value).map_err(|e| e.to_string())
+    }
+
+    /// True when Wi-Fi reports are configured.
+    pub fn wifi_report(&self) -> bool {
+        !self.wifi_ssid.is_empty() && !self.push_url.is_empty()
+    }
+}

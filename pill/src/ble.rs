@@ -397,18 +397,8 @@ fn add_ota_characteristics(service: &Arc<Mutex<esp32_nimble::BLEService>>) {
 
 /// Applies the fields in `json` to the current settings.
 fn merge_settings(json: &[u8]) -> Result<settings::Settings, String> {
-    let mut value = serde_json::to_value(settings::current()).map_err(|e| e.to_string())?;
     let patch: serde_json::Value = serde_json::from_slice(json).map_err(|e| e.to_string())?;
-    let (Some(obj), Some(patch)) = (value.as_object_mut(), patch.as_object()) else {
-        return Err("settings must be a JSON object".into());
-    };
-    for (k, v) in patch {
-        if k == "wifi_pass" && v.as_str() == Some(settings::PASSWORD_MASK) {
-            continue; // a read-back of the masked value: keep the stored password
-        }
-        obj.insert(k.clone(), v.clone());
-    }
-    serde_json::from_value(value).map_err(|e| e.to_string())
+    settings::current().merged(&patch)
 }
 
 /// Sets the status characteristic and notifies a connected central.

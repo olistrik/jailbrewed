@@ -4,76 +4,10 @@
 use std::sync::Mutex;
 
 use esp_idf_svc::sys;
-use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-#[serde(default, deny_unknown_fields)]
-pub struct Settings {
-    /// Deep sleep time between wakes, in seconds.
-    pub sleep_s: u32,
-    /// BLE name in the scan response.
-    pub name: String,
-    /// Wi-Fi network for reports; empty: no Wi-Fi.
-    pub wifi_ssid: String,
-    /// Wi-Fi password (empty for an open network). Reads show [`PASSWORD_MASK`] instead.
-    pub wifi_pass: String,
-    /// Where each wake sends its report: `http://`, `https://`, `mqtt://` or `mqtts://` URL
-    /// (MQTT: the path is the topic). Empty: no report over Wi-Fi.
-    pub push_url: String,
-}
-
-/// What a settings read shows for a password that is set. A write of this value keeps the
-/// stored password.
-pub const PASSWORD_MASK: &str = "********";
-
-impl Default for Settings {
-    fn default() -> Self {
-        Settings {
-            sleep_s: 20,
-            name: "jailbrewed Pill".into(),
-            wifi_ssid: String::new(),
-            wifi_pass: String::new(),
-            push_url: String::new(),
-        }
-    }
-}
-
-impl Settings {
-    pub fn validate(&self) -> Result<(), String> {
-        if !(10..=86_400).contains(&self.sleep_s) {
-            return Err("sleep_s must be 10..=86400".into());
-        }
-        // The scan response holds 31 bytes: 2 for the header, so at most 29 for the name.
-        if self.name.is_empty() || self.name.len() > 29 || !self.name.is_ascii() {
-            return Err("name must be 1..=29 ASCII characters".into());
-        }
-        if self.wifi_ssid.len() > 32 {
-            return Err("wifi_ssid must be at most 32 bytes".into());
-        }
-        if !self.wifi_pass.is_empty() && !(8..=63).contains(&self.wifi_pass.len()) {
-            return Err("wifi_pass must be empty or 8..=63 characters".into());
-        }
-        let schemes = ["http://", "https://", "mqtt://", "mqtts://"];
-        if !self.push_url.is_empty() && (self.push_url.len() > 200 || !schemes.iter().any(|p| self.push_url.starts_with(p))) {
-            return Err("push_url must be empty or an http(s):// or mqtt(s):// URL of at most 200 bytes".into());
-        }
-        Ok(())
-    }
-
-    /// The settings as a read shows them: the password masked.
-    pub fn public(&self) -> Settings {
-        let mut s = self.clone();
-        if !s.wifi_pass.is_empty() {
-            s.wifi_pass = PASSWORD_MASK.into();
-        }
-        s
-    }
-
-    /// True when Wi-Fi reports are configured.
-    pub fn wifi_report(&self) -> bool {
-        !self.wifi_ssid.is_empty() && !self.push_url.is_empty()
-    }
-}
+#[path = "settings_model.rs"]
+mod model;
+pub use model::*;
 
 static CURRENT: Mutex<Option<Settings>> = Mutex::new(None);
 
@@ -121,6 +55,63 @@ fn save(s: &Settings) -> anyhow::Result<()> {
         sys::esp!(sys::nvs_open(c"jailbrewed".as_ptr(), sys::nvs_open_mode_t_NVS_READWRITE, &mut handle))?;
         let r = sys::esp!(sys::nvs_set_str(handle, c"settings".as_ptr(), text.as_ptr()))
             .and_then(|_| sys::esp!(sys::nvs_commit(handle)));
+        sys::nvs_close(handle);
+        r?;
+    }
+    Ok(())
+}
+
+/// The settings from `secrets.yml` at build time, as a JSON object with only the keys in the
+/// file; empty when the build had no `secrets.yml`. See `build.rs`.
+const PROVISION: &str = include_str!(concat!(env!("OUT_DIR"), "/provision.json"));
+
+/// True when this build holds settings from `secrets.yml`.
+pub fn provisioned_build() -> bool {
+    !PROVISION.is_empty()
+}
+
+/// Applies the `secrets.yml` settings of this build once: at the first boot of a build with
+/// new values. A hash in NVS (`prov_hash`) records the applied values, so later changes over
+/// BLE stay until a build with other values is flashed. Call `calibration::init` first.
+pub fn provision() {
+    if PROVISION.is_empty() {
+        return;
+    }
+    // FNV-1a, 32 bit: enough to see that the values changed.
+    let hash = PROVISION.bytes().fold(0x811c_9dc5u32, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193));
+    if read_u32(c"prov_hash") == Some(hash) {
+        return;
+    }
+    let result = serde_json::from_str(PROVISION)
+        .map_err(|e| e.to_string())
+        .and_then(|patch| current().merged(&patch))
+        .and_then(store)
+        .and_then(|()| write_u32(c"prov_hash", hash).map_err(|e| format!("NVS write failed: {e}")));
+    match result {
+        // Keys only: the values can be secret.
+        Ok(()) => log::info!("settings: applied secrets.yml from the build"),
+        Err(e) => log::error!("settings: secrets.yml from the build not applied: {e}"),
+    }
+}
+
+fn read_u32(key: &std::ffi::CStr) -> Option<u32> {
+    let mut handle: sys::nvs_handle_t = 0;
+    let mut value = 0u32;
+    unsafe {
+        if sys::nvs_open(c"jailbrewed".as_ptr(), sys::nvs_open_mode_t_NVS_READONLY, &mut handle) != sys::ESP_OK {
+            return None;
+        }
+        let r = sys::nvs_get_u32(handle, key.as_ptr(), &mut value);
+        sys::nvs_close(handle);
+        (r == sys::ESP_OK).then_some(value)
+    }
+}
+
+fn write_u32(key: &std::ffi::CStr, value: u32) -> anyhow::Result<()> {
+    let mut handle: sys::nvs_handle_t = 0;
+    unsafe {
+        sys::esp!(sys::nvs_open(c"jailbrewed".as_ptr(), sys::nvs_open_mode_t_NVS_READWRITE, &mut handle))?;
+        let r = sys::esp!(sys::nvs_set_u32(handle, key.as_ptr(), value)).and_then(|_| sys::esp!(sys::nvs_commit(handle)));
         sys::nvs_close(handle);
         r?;
     }

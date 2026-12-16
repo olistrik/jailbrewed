@@ -51,6 +51,20 @@ about 8 GB. The output is `target/firmware.bin` and `target/probe.bin`.
 
 `build.sh` has workarounds for NixOS. On other systems it runs `cargo build --release`.
 
+### Settings in the build (`secrets.yml`)
+
+To set up the Pill without Bluetooth or the portal, put settings in the build:
+
+1. Copy `secrets.example.yml` to `secrets.yml`. Git ignores `secrets.yml`.
+2. Write the settings that you need. Every key is optional. Put strings in quotes.
+3. Run `./build.sh` and flash the image. `JB_SECRETS=path/to/file.yml` uses another file.
+
+The build checks the file against the settings rules. Errors show the key, never the value.
+The first boot of a build with new values stores them in NVS. Changes over Bluetooth after
+that stay until you flash a build with other values.
+
+**The image then holds the values as plain text. Do not share or publish it.**
+
 ## First install
 
 All `esptool` commands below need download mode. Set it again before each command.
