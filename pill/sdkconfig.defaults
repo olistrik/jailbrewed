@@ -1,0 +1,11 @@
+# ESP32-S0WD: single core
+CONFIG_FREERTOS_UNICORE=y
+# Same flash settings as the original firmware
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_40M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+# Rust std needs a larger main task stack
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8000
+# The stock bootloader has app rollback enabled (see HARDWARE.md). With this setting the
+# OTA code writes a new app as NEW, and the app must mark itself valid.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y

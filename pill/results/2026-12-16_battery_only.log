@@ -1,0 +1,208 @@
+   0.01  
+   0.15  ets Jun  8 2016 00:22:57
+   0.15  
+   0.20  rst:0x5 (DEEPSLEEP_RESET),boot:0x33 (SPI_FAST_FLASH_BOOT)
+   0.20  configsip: 0, SPIWP:0xee
+   0.20  clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+   0.20  mode:DIO, clock div:2
+   0.20  load:0x3fff0030,len:6176
+   0.20  load:0x40078000,len:15700
+   0.20  ho 0 tail 12 room 4
+   0.20  load:0x40080400,len:4
+   0.20  load:0x40080404,len:3668
+   0.20  entry 0x4008061c
+   0.20  I (31) boot: ESP-IDF v5.1.1-686-gb6a66b7d8c 2nd stage bootloader
+   0.20  I (31) boot: compile time Dec  7 2023 16:27:06
+   0.20  W (31) boot: Unicore bootloader
+   0.20  I (34) boot: chip revision: v1.0
+   0.24  I (37) boot.esp32: SPI Speed      : 40MHz
+   0.24  I (40) boot.esp32: SPI Mode       : DIO
+   0.24  I (44) boot.esp32: SPI Flash Size : 4MB
+   0.24  I (48) boot: Enabling RNG early entropy source...
+   0.24  I (52) boot: Partition Table:
+   0.24  I (55) boot: ## Label            Usage          Type ST Offset   Length
+   0.24  I (61) boot:  0 otadata          OTA data         01 00 0000d000 00002000
+   0.24  I (67) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+   0.24  I (74) boot:  2 ota_0            OTA app          00 10 00010000 00180000
+   0.28  I (80) boot:  3 ota_1            OTA app          00 11 00190000 00180000
+   0.28  I (87) boot:  4 nvs              WiFi data        01 02 00310000 00080000
+   0.28  I (94) boot: End of partition table
+   0.28  I (97) esp_image: segment 0: paddr=00190020 vaddr=3f400020 size=19ec0h (106176) map
+   0.33  I (143) esp_image: segment 1: paddr=001a9ee8 vaddr=3ffb0000 size=0251ch (  9500) load
+   0.33  I (147) esp_image: segment 2: paddr=001ac40c vaddr=40080000 size=03c0ch ( 15372) load
+   0.33  I (153) esp_image: segment 3: paddr=001b0020 vaddr=400d0020 size=5185ch (333916) map
+   0.48  I (275) esp_image: segment 4: paddr=00201884 vaddr=40083c0c size=0928ch ( 37516) load
+   0.48  I (290) esp_image: segment 5: paddr=0020ab18 vaddr=50000000 size=00084h (   132) 
+   0.48  I (297) boot: Loaded app from partition at offset 0x190000
+   0.48  I (297) boot: Disabling RNG early entropy source...
+   0.48  I (308) cpu_start: Unicore app
+   0.48  I (308) cpu_start: Single core mode
+   0.48  I (316) cpu_start: GPIO 3 and 1 are used as console UART I/O pins
+   0.48  I (316) cpu_start: Pro cpu start user code
+   0.52  I (316) cpu_start: cpu freq: 160000000 Hz
+   0.52  I (320) app_init: Application information:
+   0.52  I (324) app_init: Project name:     libespidf
+   0.52  I (328) app_init: App version:      1
+   0.52  I (331) app_init: Compile time:     Jan  1 1980 00:00:00
+   0.52  I (336) app_init: ELF file SHA256:  bb705ab6e...
+   0.52  I (341) app_init: ESP-IDF:          v5.5.5
+   0.52  I (344) efuse_init: Min chip rev:     v0.0
+   0.53  I (348) efuse_init: Max chip rev:     v3.99 
+   0.53  I (352) efuse_init: Chip rev:         v1.0
+   0.57  I (356) heap_init: Initializing. RAM available for dynamic allocation:
+   0.57  I (362) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM
+   0.57  I (367) heap_init: At 3FFB31B8 len 0002CE48 (179 KiB): DRAM
+   0.57  I (373) heap_init: At 3FFE0440 len 0001FBC0 (126 KiB): D/IRAM
+   0.57  I (378) heap_init: At 40078000 len 00008000 (32 KiB): IRAM
+   0.57  I (383) heap_init: At 4008CE98 len 00013168 (76 KiB): IRAM
+   0.57  I (389) heap_init: At 3FF80000 len 00002000 (8 KiB): RTCRAM
+   0.57  I (395) spi_flash: detected chip: gd
+   0.57  I (397) spi_flash: flash io: dio
+   0.62  W (400) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+   0.62  I (411) main_task: Started on CPU0
+   0.62  I (411) main_task: Calling app_main()
+   0.62  I (411) esp_idf_svc::ota: Dropped
+   0.62  I (421) lis3dh_rs: build 0.1.0+1797426881, slot ota_1 (Valid), boot 9, wake: timer
+   0.62  I (431) uart: queue free spaces: 10
+   0.62  I (441) lis3dh_rs: INT1_SRC = 0x15
+   2.63  I (2451) lis3dh_rs: ADC2 settle (ms:value), GPIO23 = 1: 0:-508 20:-508 40:-68 60:-68 80:-68 100:-68 150:-68 200:-68 300:-68 500:-68 750:-68 1000:-68 1500:-68 2000:-68
+   2.63  I (2451) lis3dh_rs: X =    67 mg, Y =  -896 mg, Z =   348 mg, ADC2 =  -68
+   5.63  I (5461) lis3dh_rs: deep sleep: awake 5067 ms since boot, INT1 = 0, wake in 20 s or on motion
+  25.51  ets Jun  8 2016 00:22:57
+  25.51  
+  25.51  rst:0x5 (DEEPSLEEP_RESET),boot:0x33 (SPI_FAST_FLASH_BOOT)
+  25.51  configsip: 0, SPIWP:0xee
+  25.51  clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+  25.52  mode:DIO, clock div:2
+  25.52  load:0x3fff0030,len:6176
+  25.52  load:0x40078000,len:15700
+  25.52  ho 0 tail 12 room 4
+  25.52  load:0x40080400,len:4
+  25.52  load:0x40080404,len:3668
+  25.52  entry 0x4008061c
+  25.52  I (31) boot: ESP-IDF v5.1.1-686-gb6a66b7d8c 2nd stage bootloader
+  25.52  I (31) boot: compile time Dec  7 2023 16:27:06
+  25.56  W (31) boot: Unicore bootloader
+  25.56  I (34) boot: chip revision: v1.0
+  25.56  I (37) boot.esp32: SPI Speed      : 40MHz
+  25.56  I (40) boot.esp32: SPI Mode       : DIO
+  25.56  I (44) boot.esp32: SPI Flash Size : 4MB
+  25.56  I (48) boot: Enabling RNG early entropy source...
+  25.56  I (52) boot: Partition Table:
+  25.56  I (55) boot: ## Label            Usage          Type ST Offset   Length
+  25.56  I (61) boot:  0 otadata          OTA data         01 00 0000d000 00002000
+  25.56  I (67) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+  25.60  I (74) boot:  2 ota_0            OTA app          00 10 00010000 00180000
+  25.60  I (80) boot:  3 ota_1            OTA app          00 11 00190000 00180000
+  25.60  I (87) boot:  4 nvs              WiFi data        01 02 00310000 00080000
+  25.60  I (94) boot: End of partition table
+  25.60  I (97) esp_image: segment 0: paddr=00190020 vaddr=3f400020 size=19ec0h (106176) map
+  25.65  I (143) esp_image: segment 1: paddr=001a9ee8 vaddr=3ffb0000 size=0251ch (  9500) load
+  25.65  I (147) esp_image: segment 2: paddr=001ac40c vaddr=40080000 size=03c0ch ( 15372) load
+  25.65  I (153) esp_image: segment 3: paddr=001b0020 vaddr=400d0020 size=5185ch (333916) map
+  25.80  I (275) esp_image: segment 4: paddr=00201884 vaddr=40083c0c size=0928ch ( 37516) load
+  25.80  I (290) esp_image: segment 5: paddr=0020ab18 vaddr=50000000 size=00084h (   132) 
+  25.80  I (297) boot: Loaded app from partition at offset 0x190000
+  25.80  I (297) boot: Disabling RNG early entropy source...
+  25.80  I (308) cpu_start: Unicore app
+  25.80  I (308) cpu_start: Single core mode
+  25.80  I (316) cpu_start: GPIO 3 and 1 are used as console UART I/O pins
+  25.80  I (316) cpu_start: Pro cpu start user code
+  25.84  I (316) cpu_start: cpu freq: 160000000 Hz
+  25.84  I (320) app_init: Application information:
+  25.84  I (324) app_init: Project name:     libespidf
+  25.84  I (328) app_init: App version:      1
+  25.84  I (331) app_init: Compile time:     Jan  1 1980 00:00:00
+  25.84  I (336) app_init: ELF file SHA256:  bb705ab6e...
+  25.84  I (341) app_init: ESP-IDF:          v5.5.5
+  25.85  I (344) efuse_init: Min chip rev:     v0.0
+  25.85  I (348) efuse_init: Max chip rev:     v3.99 
+  25.85  I (352) efuse_init: Chip rev:         v1.0
+  25.89  I (356) heap_init: Initializing. RAM available for dynamic allocation:
+  25.89  I (362) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM
+  25.89  I (367) heap_init: At 3FFB31B8 len 0002CE48 (179 KiB): DRAM
+  25.89  I (373) heap_init: At 3FFE0440 len 0001FBC0 (126 KiB): D/IRAM
+  25.89  I (378) heap_init: At 40078000 len 00008000 (32 KiB): IRAM
+  25.89  I (383) heap_init: At 4008CE98 len 00013168 (76 KiB): IRAM
+  25.89  I (389) heap_init: At 3FF80000 len 00002000 (8 KiB): RTCRAM
+  25.89  I (395) spi_flash: detected chip: gd
+  25.89  I (397) spi_flash: flash io: dio
+  25.94  W (400) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+  25.94  I (411) main_task: Started on CPU0
+  25.94  I (411) main_task: Calling app_main()
+  25.94  I (411) esp_idf_svc::ota: Dropped
+  25.94  I (421) lis3dh_rs: build 0.1.0+1797426881, slot ota_1 (Valid), boot 10, wake: timer
+  25.94  I (431) uart: queue free spaces: 10
+  25.94  I (441) lis3dh_rs: INT1_SRC = 0x15
+  27.95  I (2451) lis3dh_rs: ADC2 settle (ms:value), GPIO23 = 1: 0:-508 20:-68 40:-68 60:-68 80:-68 100:-68 150:-68 200:-68 300:-68 500:-68 750:-68 1000:-68 1500:-68 2000:-68
+  27.95  I (2451) lis3dh_rs: X =    76 mg, Y =  -894 mg, Z =   345 mg, ADC2 =  -68
+  30.95  I (5461) lis3dh_rs: deep sleep: awake 5067 ms since boot, INT1 = 0, wake in 20 s or on motion
+  50.83  ets Jun  8 2016 00:22:57
+  50.83  
+  50.83  rst:0x5 (DEEPSLEEP_RESET),boot:0x33 (SPI_FAST_FLASH_BOOT)
+  50.83  configsip: 0, SPIWP:0xee
+  50.83  clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+  50.83  mode:DIO, clock div:2
+  50.83  load:0x3fff0030,len:6176
+  50.83  load:0x40078000,len:15700
+  50.84  ho 0 tail 12 room 4
+  50.84  load:0x40080400,len:4
+  50.84  load:0x40080404,len:3668
+  50.84  entry 0x4008061c
+  50.84  I (31) boot: ESP-IDF v5.1.1-686-gb6a66b7d8c 2nd stage bootloader
+  50.84  I (31) boot: compile time Dec  7 2023 16:27:06
+  50.84  W (31) boot: Unicore bootloader
+  50.88  I (34) boot: chip revision: v1.0
+  50.88  I (37) boot.esp32: SPI Speed      : 40MHz
+  50.88  I (40) boot.esp32: SPI Mode       : DIO
+  50.88  I (44) boot.esp32: SPI Flash Size : 4MB
+  50.88  I (48) boot: Enabling RNG early entropy source...
+  50.88  I (52) boot: Partition Table:
+  50.88  I (55) boot: ## Label            Usage          Type ST Offset   Length
+  50.88  I (61) boot:  0 otadata          OTA data         01 00 0000d000 00002000
+  50.88  I (67) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+  50.92  I (74) boot:  2 ota_0            OTA app          00 10 00010000 00180000
+  50.92  I (80) boot:  3 ota_1            OTA app          00 11 00190000 00180000
+  50.92  I (87) boot:  4 nvs              WiFi data        01 02 00310000 00080000
+  50.92  I (94) boot: End of partition table
+  50.92  I (97) esp_image: segment 0: paddr=00190020 vaddr=3f400020 size=19ec0h (106176) map
+  50.97  I (143) esp_image: segment 1: paddr=001a9ee8 vaddr=3ffb0000 size=0251ch (  9500) load
+  50.97  I (147) esp_image: segment 2: paddr=001ac40c vaddr=40080000 size=03c0ch ( 15372) load
+  50.97  I (153) esp_image: segment 3: paddr=001b0020 vaddr=400d0020 size=5185ch (333916) map
+  51.12  I (275) esp_image: segment 4: paddr=00201884 vaddr=40083c0c size=0928ch ( 37516) load
+  51.12  I (290) esp_image: segment 5: paddr=0020ab18 vaddr=50000000 size=00084h (   132) 
+  51.12  I (297) boot: Loaded app from partition at offset 0x190000
+  51.12  I (297) boot: Disabling RNG early entropy source...
+  51.12  I (308) cpu_start: Unicore app
+  51.12  I (308) cpu_start: Single core mode
+  51.12  I (316) cpu_start: GPIO 3 and 1 are used as console UART I/O pins
+  51.12  I (316) cpu_start: Pro cpu start user code
+  51.16  I (316) cpu_start: cpu freq: 160000000 Hz
+  51.16  I (320) app_init: Application information:
+  51.16  I (324) app_init: Project name:     libespidf
+  51.16  I (328) app_init: App version:      1
+  51.16  I (331) app_init: Compile time:     Jan  1 1980 00:00:00
+  51.16  I (336) app_init: ELF file SHA256:  bb705ab6e...
+  51.16  I (341) app_init: ESP-IDF:          v5.5.5
+  51.16  I (344) efuse_init: Min chip rev:     v0.0
+  51.16  I (348) efuse_init: Max chip rev:     v3.99 
+  51.16  I (352) efuse_init: Chip rev:         v1.0
+  51.20  I (356) heap_init: Initializing. RAM available for dynamic allocation:
+  51.20  I (362) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM
+  51.21  I (367) heap_init: At 3FFB31B8 len 0002CE48 (179 KiB): DRAM
+  51.21  I (373) heap_init: At 3FFE0440 len 0001FBC0 (126 KiB): D/IRAM
+  51.21  I (378) heap_init: At 40078000 len 00008000 (32 KiB): IRAM
+  51.21  I (383) heap_init: At 4008CE98 len 00013168 (76 KiB): IRAM
+  51.21  I (389) heap_init: At 3FF80000 len 00002000 (8 KiB): RTCRAM
+  51.21  I (395) spi_flash: detected chip: gd
+  51.21  I (397) spi_flash: flash io: dio
+  51.26  W (400) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+  51.26  I (411) main_task: Started on CPU0
+  51.26  I (411) main_task: Calling app_main()
+  51.26  I (411) esp_idf_svc::ota: Dropped
+  51.26  I (421) lis3dh_rs: build 0.1.0+1797426881, slot ota_1 (Valid), boot 11, wake: timer
+  51.26  I (431) uart: queue free spaces: 10
+  51.26  I (441) lis3dh_rs: INT1_SRC = 0x15
+  53.27  I (2451) lis3dh_rs: ADC2 settle (ms:value), GPIO23 = 1: 0:-508 20:-68 40:-68 60:-67 80:-67 100:-68 150:-68 200:-67 300:-68 500:-67 750:-67 1000:-68 1500:-68 2000:-67
+  53.27  I (2451) lis3dh_rs: X =    69 mg, Y =  -894 mg, Z =   352 mg, ADC2 =  -67
+  56.27  I (5461) lis3dh_rs: deep sleep: awake 5067 ms since boot, INT1 = 0, wake in 20 s or on motion

@@ -1,0 +1,312 @@
+ets Jun  8 2016 00:22:57
+
+rst:0x1 (POWERON_RESET),boot:0x33 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:6176
+load:0x40078000,len:15700
+ho 0 tail 12 room 4
+load:0x40080400,len:4
+load:0x40080404,len:3668
+entry 0x4008061c
+I (31) boot: ESP-IDF v5.1.1-686-gb6a66b7d8c 2nd stage bootloader
+I (31) boot: compile time Dec  7 2023 16:27:06
+W (31) boot: Unicore bootloader
+I (34) boot: chip revision: v1.0
+I (36) boot.esp32: SPI Speed      : 40MHz
+I (40) boot.esp32: SPI Mode       : DIO
+I (44) boot.esp32: SPI Flash Size : 4MB
+I (47) boot: Enabling RNG early entropy source...
+I (52) boot: Partition Table:
+I (54) boot: ## Label            Usage          Type ST Offset   Length
+I (61) boot:  0 otadata          OTA data         01 00 0000d000 00002000
+I (67) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (74) boot:  2 ota_0            OTA app          00 10 00010000 00180000
+I (80) boot:  3 ota_1            OTA app          00 11 00190000 00180000
+I (87) boot:  4 nvs              WiFi data        01 02 00310000 00080000
+I (93) boot: End of partition table
+I (97) boot: No factory image, trying OTA 0
+I (100) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=08658h ( 34392) map
+I (121) esp_image: segment 1: paddr=00018680 vaddr=3ffb0000 size=01784h (  6020) load
+I (123) esp_image: segment 2: paddr=00019e0c vaddr=40080000 size=0620ch ( 25100) load
+I (136) esp_image: segment 3: paddr=00020020 vaddr=400d0020 size=0fc44h ( 64580) map
+I (159) esp_image: segment 4: paddr=0002fc6c vaddr=4008620c size=059ach ( 22956) load
+I (169) esp_image: segment 5: paddr=00035620 vaddr=50000000 size=00020h (    32) load
+I (175) boot: Loaded app from partition at offset 0x10000
+I (202) boot: Set actual ota_seq=1 in otadata[0]
+I (202) boot: Disabling RNG early entropy source...
+I (211) cpu_start: Unicore app
+I (211) cpu_start: Single core mode
+I (219) cpu_start: GPIO 3 and 1 are used as console UART I/O pins
+I (219) cpu_start: Pro cpu start user code
+I (219) cpu_start: cpu freq: 160000000 Hz
+I (223) app_init: Application information:
+I (227) app_init: Project name:     hwprobe
+I (231) app_init: App version:      1
+I (234) app_init: Compile time:     Jan  1 1980 00:00:00
+I (239) app_init: ELF file SHA256:  cd5a02270...
+I (244) app_init: ESP-IDF:          v5.5.2
+I (247) efuse_init: Min chip rev:     v0.0
+I (251) efuse_init: Max chip rev:     v3.99 
+I (255) efuse_init: Chip rev:         v1.0
+I (259) heap_init: Initializing. RAM available for dynamic allocation:
+I (266) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM
+I (271) heap_init: At 3FFB1F20 len 0002E0E0 (184 KiB): DRAM
+I (276) heap_init: At 3FFE0440 len 0001FBC0 (126 KiB): D/IRAM
+I (281) heap_init: At 40078000 len 00008000 (32 KiB): IRAM
+I (287) heap_init: At 4008BBB8 len 00014448 (81 KiB): IRAM
+I (292) heap_init: At 3FF80000 len 00002000 (8 KiB): RTCRAM
+I (298) spi_flash: detected chip: gd
+I (300) spi_flash: flash io: dio
+I (304) main_task: Started on CPU0
+I (304) main_task: Calling app_main()
+
+
+hwprobe for RAPT Pill
+chip model 1 rev 1.0, 1 core(s), flash JEDEC ID 0xC86016
+boot: GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+I2C scan (port 0, SDA 25, SCL 26): 0x19 0x48
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+
+=== Test 1: external pull on GPIO5 ===
+  GPIO5 input, no pull            : read high 20 of 20 times
+  GPIO5 input, internal pull-down : read high  0 of 20 times
+  GPIO5 input, internal pull-up   : read high 20 of 20 times
+  -> GPIO5 follows the internal pulls: no strong external pull (a weak pull or a MOSFET gate is still possible; see the float result).
+
+=== Test 2: which GPIO is LIS3DH INT1 / INT2 ===
+  step 1 (expect no source, active-high: INT1 = 0, INT2 = 0): GPIO34 = 0, GPIO35 = 0
+  step 2 (expect no source, active-low:  INT1 = 1, INT2 = 1): GPIO34 = 1, GPIO35 = 1
+  step 3 (expect DRDY on INT1, active-high: INT1 = 1, INT2 = 0): GPIO34 = 1, GPIO35 = 0
+  step 4 (expect DRDY on INT1, active-low:  INT1 = 0, INT2 = 1): GPIO34 = 0, GPIO35 = 1
+  -> GPIO34 = LIS3DH INT1, GPIO35 = LIS3DH INT2
+
+=== Test 3: effect of GPIO5 on the sensors ===
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [input, no pull]
+  LIS3DH ADC1 =  -508.0, ADC2 =  -508.0, ADC3 =  -508.0 (raw, avg of 16)
+  LIS3DH X =    107 mg, Y =   -880 mg, Z =    391 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.188 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [output LOW]
+  LIS3DH ADC1 =    96.5, ADC2 =   -31.1, ADC3 =   -27.4 (raw, avg of 16)
+  LIS3DH X =    109 mg, Y =   -877 mg, Z =    383 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.188 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [output HIGH]
+  LIS3DH ADC1 =   -56.6, ADC2 =  -508.0, ADC3 =  -409.8 (raw, avg of 16)
+  LIS3DH X =    108 mg, Y =   -876 mg, Z =    383 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.188 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [output LOW]
+  LIS3DH ADC1 =    96.4, ADC2 =   -31.0, ADC3 =   -27.2 (raw, avg of 16)
+  LIS3DH X =    107 mg, Y =   -876 mg, Z =    384 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.188 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [input, no pull]
+  LIS3DH ADC1 =  -508.0, ADC2 =  -508.0, ADC3 =  -508.0 (raw, avg of 16)
+  LIS3DH X =    107 mg, Y =   -876 mg, Z =    385 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.188 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+I2C scan (port 0, SDA 25, SCL 26): 0x19 0x48
+
+=== Loop: GPIO5 toggles every 10 s (LED on = GPIO5 HIGH) ===
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [loop: GPIO5 HIGH]
+  LIS3DH ADC1 =   -58.4, ADC2 =  -508.0, ADC3 =  -408.8 (raw, avg of 16)
+  LIS3DH X =    109 mg, Y =   -876 mg, Z =    384 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.188 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [loop: GPIO5 LOW]
+  LIS3DH ADC1 =    96.8, ADC2 =   -31.4, ADC3 =   -27.6 (raw, avg of 16)
+  LIS3DH X =    107 mg, Y =   -877 mg, Z =    387 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.188 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [loop: GPIO5 HIGH]
+  LIS3DH ADC1 =   -59.7, ADC2 =  -508.0, ADC3 =  -411.4 (raw, avg of 16)
+  LIS3DH X =    105 mg, Y =   -877 mg, Z =    386 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.250 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [loop: GPIO5 LOW]
+  LIS3DH ADC1 =    96.9, ADC2 =   -31.4, ADC3 =   -27.3 (raw, avg of 16)
+  LIS3DH X =    106 mg, Y =   -877 mg, Z =    385 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.188 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [loop: GPIO5 HIGH]
+  LIS3DH ADC1 =   -59.8, ADC2 =  -508.0, ADC3 =  -409.2 (raw, avg of 16)
+  LIS3DH X =    102 mg, Y =   -876 mg, Z =    385 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.188 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [loop: GPIO5 LOW]
+  LIS3DH ADC1 =    96.9, ADC2 =   -31.6, ADC3 =   -27.4 (raw, avg of 16)
+  LIS3DH X =    103 mg, Y =   -875 mg, Z =    383 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.125 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [loop: GPIO5 HIGH]
+  LIS3DH ADC1 =   -59.9, ADC2 =  -508.0, ADC3 =  -410.8 (raw, avg of 16)
+  LIS3DH X =    105 mg, Y =   -875 mg, Z =    386 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.125 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [loop: GPIO5 LOW]
+  LIS3DH ADC1 =    96.6, ADC2 =   -31.8, ADC3 =   -27.6 (raw, avg of 16)
+  LIS3DH X =    103 mg, Y =   -878 mg, Z =    380 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.125 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [loop: GPIO5 HIGH]
+  LIS3DH ADC1 =   -60.0, ADC2 =  -508.0, ADC3 =  -412.7 (raw, avg of 16)
+  LIS3DH X =    102 mg, Y =   -876 mg, Z =    382 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.125 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [loop: GPIO5 LOW]
+  LIS3DH ADC1 =    96.4, ADC2 =   -31.9, ADC3 =   -27.4 (raw, avg of 16)
+  LIS3DH X =    103 mg, Y =   -875 mg, Z =    382 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.188 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [loop: GPIO5 HIGH]
+  LIS3DH ADC1 =   -61.2, ADC2 =  -508.0, ADC3 =  -413.8 (raw, avg of 16)
+  LIS3DH X =    100 mg, Y =   -881 mg, Z =    380 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.188 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [loop: GPIO5 LOW]
+  LIS3DH ADC1 =    96.5, ADC2 =   -32.1, ADC3 =   -27.5 (raw, avg of 16)
+  LIS3DH X =    105 mg, Y =   -878 mg, Z =    380 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.250 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+üets Jun  8 2016 00:22:57
+
+rst:0x1 (POWERON_RESET),boot:0x33 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:6176
+load:0x40078000,len:15700
+ho 0 tail 12 room 4
+load:0x40080400,len:4
+load:0x40080404,len:3668
+entry 0x4008061c
+I (31) boot: ESP-IDF v5.1.1-686-gb6a66b7d8c 2nd stage bootloader
+I (31) boot: compile time Dec  7 2023 16:27:06
+W (31) boot: Unicore bootloader
+I (34) boot: chip revision: v1.0
+I (37) boot.esp32: SPI Speed      : 40MHz
+I (40) boot.esp32: SPI Mode       : DIO
+I (44) boot.esp32: SPI Flash Size : 4MB
+I (47) boot: Enabling RNG early entropy source...
+I (52) boot: Partition Table:
+I (54) boot: ## Label            Usage          Type ST Offset   Length
+I (61) boot:  0 otadata          OTA data         01 00 0000d000 00002000
+I (67) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (74) boot:  2 ota_0            OTA app          00 10 00010000 00180000
+I (80) boot:  3 ota_1            OTA app          00 11 00190000 00180000
+I (87) boot:  4 nvs              WiFi data        01 02 00310000 00080000
+I (93) boot: End of partition table
+I (97) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=08658h ( 34392) map
+I (117) esp_image: segment 1: paddr=00018680 vaddr=3ffb0000 size=01784h (  6020) load
+I (119) esp_image: segment 2: paddr=00019e0c vaddr=40080000 size=0620ch ( 25100) load
+I (132) esp_image: segment 3: paddr=00020020 vaddr=400d0020 size=0fc44h ( 64580) map
+I (155) esp_image: segment 4: paddr=0002fc6c vaddr=4008620c size=059ach ( 22956) load
+I (165) esp_image: segment 5: paddr=00035620 vaddr=50000000 size=00020h (    32) load
+I (171) boot: Loaded app from partition at offset 0x10000
+I (171) boot: Disabling RNG early entropy source...
+I (183) cpu_start: Unicore app
+I (183) cpu_start: Single core mode
+I (191) cpu_start: GPIO 3 and 1 are used as console UART I/O pins
+I (191) cpu_start: Pro cpu start user code
+I (191) cpu_start: cpu freq: 160000000 Hz
+I (195) app_init: Application information:
+I (199) app_init: Project name:     hwprobe
+I (203) app_init: App version:      1
+I (206) app_init: Compile time:     Jan  1 1980 00:00:00
+I (211) app_init: ELF file SHA256:  cd5a02270...
+I (215) app_init: ESP-IDF:          v5.5.2
+I (219) efuse_init: Min chip rev:     v0.0
+I (223) efuse_init: Max chip rev:     v3.99 
+I (227) efuse_init: Chip rev:         v1.0
+I (231) heap_init: Initializing. RAM available for dynamic allocation:
+I (237) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM
+I (242) heap_init: At 3FFB1F20 len 0002E0E0 (184 KiB): DRAM
+I (248) heap_init: At 3FFE0440 len 0001FBC0 (126 KiB): D/IRAM
+I (253) heap_init: At 40078000 len 00008000 (32 KiB): IRAM
+I (258) heap_init: At 4008BBB8 len 00014448 (81 KiB): IRAM
+I (263) heap_init: At 3FF80000 len 00002000 (8 KiB): RTCRAM
+I (270) spi_flash: detected chip: gd
+I (272) spi_flash: flash io: dio
+I (275) main_task: Started on CPU0
+I (275) main_task: Calling app_main()
+
+
+hwprobe for RAPT Pill
+chip model 1 rev 1.0, 1 core(s), flash JEDEC ID 0xC86016
+boot: GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+I2C scan (port 0, SDA 25, SCL 26): 0x19 0x48
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+
+=== Test 1: external pull on GPIO5 ===
+  GPIO5 input, no pull            : read high 20 of 20 times
+  GPIO5 input, internal pull-down : read high  0 of 20 times
+  GPIO5 input, internal pull-up   : read high 20 of 20 times
+  -> GPIO5 follows the internal pulls: no strong external pull (a weak pull or a MOSFET gate is still possible; see the float result).
+
+=== Test 2: which GPIO is LIS3DH INT1 / INT2 ===
+  step 1 (expect no source, active-high: INT1 = 0, INT2 = 0): GPIO34 = 0, GPIO35 = 0
+  step 2 (expect no source, active-low:  INT1 = 1, INT2 = 1): GPIO34 = 1, GPIO35 = 1
+  step 3 (expect DRDY on INT1, active-high: INT1 = 1, INT2 = 0): GPIO34 = 1, GPIO35 = 0
+  step 4 (expect DRDY on INT1, active-low:  INT1 = 0, INT2 = 1): GPIO34 = 0, GPIO35 = 1
+  -> GPIO34 = LIS3DH INT1, GPIO35 = LIS3DH INT2
+
+=== Test 3: effect of GPIO5 on the sensors ===
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [input, no pull]
+  LIS3DH ADC1 =  -508.0, ADC2 =  -508.0, ADC3 =  -508.0 (raw, avg of 16)
+  LIS3DH X =     97 mg, Y =   -879 mg, Z =    374 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.250 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [output LOW]
+  LIS3DH ADC1 =    96.4, ADC2 =   -32.0, ADC3 =   -27.8 (raw, avg of 16)
+  LIS3DH X =     95 mg, Y =   -877 mg, Z =    373 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.312 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [output HIGH]
+  LIS3DH ADC1 =   -61.8, ADC2 =  -508.0, ADC3 =  -414.5 (raw, avg of 16)
+  LIS3DH X =     98 mg, Y =   -883 mg, Z =    376 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.312 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [output LOW]
+  LIS3DH ADC1 =    96.6, ADC2 =   -32.0, ADC3 =   -27.5 (raw, avg of 16)
+  LIS3DH X =     98 mg, Y =   -882 mg, Z =    371 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.312 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [input, no pull]
+  LIS3DH ADC1 =  -508.0, ADC2 =  -508.0, ADC3 =  -508.0 (raw, avg of 16)
+  LIS3DH X =     98 mg, Y =   -881 mg, Z =    373 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.312 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+I2C scan (port 0, SDA 25, SCL 26): 0x19 0x48
+
+=== Loop: GPIO5 toggles every 10 s (LED on = GPIO5 HIGH) ===
+LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  [loop: GPIO5 HIGH]
+  LIS3DH ADC1 =   -63.0, ADC2 =  -508.0, ADC3 =  -413.8 (raw, avg of 16)
+  LIS3DH X =     99 mg, Y =   -879 mg, Z =    374 mg
+  TMP1075: ID 0x7500 (expect 0x75xx), 22.312 C
+  GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0

@@ -1,0 +1,173 @@
+ets Jun  8 2016 00:22:57
+rst:0x1 (POWERON_RESET),boot:0x33 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:6176
+load:0x40078000,len:15700
+ho 0 tail 12 room 4
+load:0x40080400,len:4
+load:0x40080404,len:3668
+entry 0x4008061c
+I (31) boot: ESP-IDF v5.1.1-686-gb6a66b7d8c 2nd stage bootloader
+I (31) boot: compile time Dec  7 2023 16:27:06
+W (31) boot: Unicore bootloader
+I (33) boot: chip revision: v1.0
+I (36) boot.esp32: SPI Speed      : 40MHz
+I (40) boot.esp32: SPI Mode       : DIO
+I (44) boot.esp32: SPI Flash Size : 4MB
+I (47) boot: Enabling RNG early entropy source...
+I (52) boot: Partition Table:
+I (54) boot: ## Label            Usage          Type ST Offset   Length
+I (61) boot:  0 otadata          OTA data         01 00 0000d000 00002000
+I (67) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (74) boot:  2 ota_0            OTA app          00 10 00010000 00180000
+I (80) boot:  3 ota_1            OTA app          00 11 00190000 00180000
+I (87) boot:  4 nvs              WiFi data        01 02 00310000 00080000
+I (93) boot: End of partition table
+I (96) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=12f30h ( 77616) map
+I (132) esp_image: segment 1: paddr=00022f58 vaddr=3ff80000 size=0001ch (    28) load
+I (132) esp_image: segment 2: paddr=00022f7c vaddr=3ffb0000 size=01ed8h (  7896) load
+I (139) esp_image: segment 3: paddr=00024e5c vaddr=40080000 size=0b1bch ( 45500) load
+I (162) esp_image: segment 4: paddr=00030020 vaddr=400d0020 size=45970h (285040) map
+I (265) esp_image: segment 5: paddr=00075998 vaddr=4008b1bc size=006b0h (  1712) load
+I (272) boot: Loaded app from partition at offset 0x10000
+I (272) boot: Disabling RNG early entropy source...
+I (283) cpu_start: Unicore app
+I (283) cpu_start: Single core mode
+I (291) cpu_start: Pro cpu start user code
+I (291) cpu_start: cpu freq: 160000000 Hz
+I (291) app_init: Application information:
+I (293) app_init: Project name:     libespidf
+I (297) app_init: App version:      1
+I (301) app_init: Compile time:     Jan  1 1980 00:00:00
+I (306) app_init: ELF file SHA256:  97ce744f6...
+I (310) app_init: ESP-IDF:          v5.4.1
+I (314) efuse_init: Min chip rev:     v0.0
+I (318) efuse_init: Max chip rev:     v3.99 
+I (322) efuse_init: Chip rev:         v1.0
+I (326) heap_init: Initializing. RAM available for dynamic allocation:
+I (332) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM
+I (337) heap_init: At 3FFB2B18 len 0002D4E8 (181 KiB): DRAM
+I (342) heap_init: At 3FFE0440 len 00
+ets Jun  8 2016 00:22:57
+rst:0x1 (POWERON_RESET),boot:0x33 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:6176
+load:0x40078000,len:15700
+ho 0 tail 12 room 4
+load:0x40080400,len:4
+load:0x40080404,len:3668
+entry 0x4008061c
+I (31) boot: ESP-IDF v5.1.1-686-gb6a66b7d8c 2nd stage bootloader
+I (31) boot: compile time Dec  7 2023 16:27:06
+W (31) boot: Unicore bootloader
+I (33) boot: chip revision: v1.0
+I (36) boot.esp32: SPI Speed      : 40MHz
+I (40) boot.esp32: SPI Mode       : DIO
+I (44) boot.esp32: SPI Flash Size : 4MB
+I (47) boot: Enabling RNG early entropy source...
+I (52) boot: Partition Table:
+I (54) boot: ## Label            Usage          Type ST Offset   Length
+I (61) boot:  0 otadata          OTA data         01 00 0000d000 00002000
+I (67) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (74) boot:  2 ota_0            OTA app          00 10 00010000 00180000
+I (80) boot:  3 ota_1            OTA app          00 11 00190000 00180000
+I (87) boot:  4 nvs              WiFi data        01 02 00310000 00080000
+I (93) boot: End of partition table
+I (97) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=12f30h ( 77616) map
+I (132) esp_image: segment 1: paddr=00022f58 vaddr=3ff80000 size=0001ch (    28) load
+I (132) esp_image: segment 2: paddr=00022f7c vaddr=3ffb0000 size=01ed8h (  7896) load
+I (139) esp_image: segment 3: paddr=00024e5c vaddr=40080000 size=0b1bch ( 45500) load
+I (162) esp_image: segment 4: paddr=00030020 vaddr=400d0020 size=45970h (285040) map
+I (266) esp_image: segment 5: paddr=00075998 vaddr=4008b1bc size=006b0h (  1712) load
+I (272) boot: Loaded app from partition at offset 0x10000
+I (272) boot: Disabling RNG early entropy source...
+I (283) cpu_start: Unicore app
+I (283) cpu_start: Single core mode
+I (291) cpu_start: Pro cpu start user code
+I (291) cpu_start: cpu freq: 160000000 Hz
+I (292) app_init: Application information:
+I (293) app_init: Project name:     libespidf
+I (297) app_init: App version:      1
+I (301) app_init: Compile time:     Jan  1 1980 00:00:00
+I (306) app_init: ELF file SHA256:  97ce744f6...
+I (310) app_init: ESP-IDF:          v5.4.1
+I (314) efuse_init: Min chip rev:     v0.0
+I (318) efuse_init: Max chip rev:     v3.99 
+I (322) efuse_init: Chip rev:         v1.0
+I (326) heap_init: Initializing. RAM available for dynamic allocation:
+I (332) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM
+I (337) heap_init: At 3FFB2B18 len 0002D4E8 (181 KiB): DRAM
+I (342) heap_init: At 3FFE0440 len 0001FBC0 (126 KiB): D/IRAM
+I (348) heap_init: At 40078000 len 00008000 (32 KiB): IRAM
+I (353) heap_init: At 4008B86C len 00014794 (81 KiB): IRAM
+I (358) heap_init: At 3FF8001C len 00001FE4 (7 KiB): RTCRAM
+I (365) spi_flash: detected chip: gd
+I (367) spi_flash: flash io: dio
+W (370) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (380) main_task: Started on CPU0
+I (380) main_task: Calling app_main()
+[step] start
+[step] logger ready
+[step] peripherals taken
+[step] GPIO5 low
+[step] bus idle: SDA = 1, SCL = 1
+[step] I2C driver ready
+[scan] device at 0x19, reg 0x0F = 0x33
+[scan] device at 0x48, reg 0x0F = 0x75
+[step] scan done
+[data] X = 84 Y = -882 Z = 373 ADC2 = -69
+[data] X = 88 Y = -892 Z = 364 ADC2 = -69
+[data] X = 82 Y = -889 Z = 365 ADC2 = -69
+[data] X = 83 Y = -889 Z = 366 ADC2 = -70
+[data] X = 80 Y = -883 Z = 367 ADC2 = -70
+[data] X = 81 Y = -891 Z = 364 ADC2 = -70
+[data] X = 85 Y = -885 Z = 367 ADC2 = -70
+[data] X = 82 Y = -880 Z = 368 ADC2 = -70
+[data] X = 80 Y = -889 Z = 365 ADC2 = -69
+[data] X = 82 Y = -885 Z = 367 ADC2 = -69
+[data] X = 80 Y = -886 Z = 369 ADC2 = -70
+[data] X = 79 Y = -889 Z = 369 ADC2 = -69
+[data] X = 85 Y = -891 Z = 370 ADC2 = -70
+[data] X = 79 Y = -889 Z = 369 ADC2 = -70
+[data] X = 82 Y = -886 Z = 368 ADC2 = -69
+[data] X = 79 Y = -879 Z = 362 ADC2 = -69
+[data] X = 73 Y = -876 Z = 364 ADC2 = -69
+[data] X = 82 Y = -883 Z = 355 ADC2 = -69
+[data] X = 81 Y = -888 Z = 373 ADC2 = -68
+[data] X = 83 Y = -881 Z = 373 ADC2 = -69
+[data] X = 82 Y = -886 Z = 367 ADC2 = -69
+[data] X = 65 Y = -885 Z = 370 ADC2 = -70
+[data] X = 83 Y = -886 Z = 368 ADC2 = -70
+[data] X = 84 Y = -886 Z = 367 ADC2 = -70
+[data] X = 84 Y = -886 Z = 368 ADC2 = -69
+[data] X = 74 Y = -911 Z = 380 ADC2 = -70
+[data] X = 81 Y = -892 Z = 369 ADC2 = -69
+[data] X = 82 Y = -887 Z = 368 ADC2 = -70
+[data] X = 82 Y = -889 Z = 368 ADC2 = -71
+[data] X = 86 Y = -917 Z = 385 ADC2 = -70
+[data] X = 77 Y = -884 Z = 372 ADC2 = -69
+[data] X = 85 Y = -886 Z = 367 ADC2 = -69
+[data] X = 83 Y = -885 Z = 370 ADC2 = -70
+[data] X = 84 Y = -887 Z = 368 ADC2 = -70
+[data] X = 84 Y = -884 Z = 371 ADC2 = -70
+[data] X = 82 Y = -885 Z = 367 ADC2 = -69
+[data] X = 80 Y = -883 Z = 371 ADC2 = -70
+[data] X = 82 Y = -882 Z = 372 ADC2 = -71
+[data] X = 82 Y = -884 Z = 366 ADC2 = -70
+[data] X = 79 Y = -891 Z = 370 ADC2 = -68
+[data] X = 81 Y = -886 Z = 367 ADC2 = -71
+[data] X = 86 Y = -888 Z = 368 ADC2 = -69
+[data] X = 82 Y = -886 Z = 370 ADC2 = -70
+[data] X = 78 Y = -883 Z = 367 ADC2 = -70
+[data] X = 77 Y = -885 Z = 367 ADC2 = -69
+[data] X = 81 Y = -886 Z = 373 ADC2 = -69
+[data] X = 83 Y = -888 Z = 372 ADC2 = -69
+[data] X = 79 Y = -884 Z = 366 ADC2 = -69
+[data] X = 83 Y = -885 Z = 369 ADC2 = -70
+[data] X = 79 Y = -886 Z = 372 ADC2 = -69
+[data] X = 83 Y = -887 Z = 373 ADC2 = -69
+[data] X = 75 Y = -888 Z = 366 ADC2 = -71

@@ -1,0 +1,16 @@
+# Whitelist. This folder also holds private files that must never be published:
+# flash dumps (Wi-Fi credentials, device certificates and keys), drafts and local tools.
+# Add new top-level entries here on purpose.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/pill/
+!/crates/
+!/tools/
+
+# Never publish a flash dump, wherever it is.
+*.bin
+/pill/target/
+/pill/.embuild/
+__pycache__/

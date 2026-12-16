@@ -1,0 +1,281 @@
+
+[data] X = 85 Y = -887 Z = 370 ADC2 = -76
+I (14861) lis3dh_rs: X =    85 mg, Y =  -887 mg, Z =   370 mg, ADC2 =  -76
+[data] X = 83 Y = -885 Z = 370 ADC2 = -77
+I (15861) lis3dh_rs: X =    83 mg, Y =  -885 mg, Z =   370 mg, ADC2 =  -77
+[data] X = 83 Y = -886 Z = 368 ADC2 = -77
+I (16861) lis3dh_rs: X =    83 mg, Y =  -886 mg, Z =   368 mg, ADC2 =  -77
+[data] X = 80 Y = -886 Z = 367 ADC2 = -77
+I (17861) lis3dh_rs: X =    80 mg, Y =  -886 mg, Z =   367 mg, ADC2 =  -77
+[data] X = 79 Y = -882 Z = 368 ADC2 = -77
+I (18861) lis3dh_rs: X =    79 mg, Y =  -882 mg, Z =   368 mg, ADC2 =  -77
+[data] X = 78 Y = -887 Z = 372 ADC2 = -77
+I (19861) lis3dh_rs: X =    78 mg, Y =  -887 mg, Z =   372 mg, ADC2 =  -77
+[data] X = 84 Y = -893 Z = 368 ADC2 = -76
+I (20861) lis3dh_rs: X =    84 mg, Y =  -893 mg, Z =   368 mg, ADC2 =  -76
+[data] X = 89 Y = -890 Z = 374 ADC2 = -76
+I (21861) lis3dh_rs: X =    89 mg, Y =  -890 mg, Z =   374 mg, ADC2 =  -76
+[data] X = 83 Y = -882 Z = 364 ADC2 = -76
+I (22861) lis3dh_rs: X =    83 mg, Y =  -882 mg, Z =   364 mg, ADC2 =  -76
+[data] X = 89 Y = -888 Z = 366 ADC2 = -77
+I (23861) lis3dh_rs: X =    89 mg, Y =  -888 mg, Z =   366 mg, ADC2 =  -77
+[data] X = 81 Y = -886 Z = 376 ADC2 = -77
+I (24861) lis3dh_rs: X =    81 mg, Y =  -886 mg, Z =   376 mg, ADC2 =  -77
+[data] X = 85 Y = -883 Z = 367 ADC2 = -77
+I (25861) lis3dh_rs: X =    85 mg, Y =  -883 mg, Z =   367 mg, ADC2 =  -77
+[data] X = 82 Y = -885 Z = 372 ADC2 = -78
+I (26861) lis3dh_rs: X =    82 mg, Y =  -885 mg, Z =   372 mg, ADC2 =  -78
+[data] X = 81 Y = -887 Z = 371 ADC2 = -77
+I (27861) lis3dh_rs: X =    81 mg, Y =  -887 mg, Z =   371 mg, ADC2 =  -77
+[data] X = 79 Y = -889 Z = 372 ADC2 = -76
+I (28861) lis3dh_rs: X =    79 mg, Y =  -889 mg, Z =   372 mg, ADC2 =  -76
+[data] X = 87 Y = -884 Z = 374 ADC2 = -78
+I (29861) lis3dh_rs: X =    87 mg, Y =  -884 mg, Z =   374 mg, ADC2 =  -78
+[data] X = 92 Y = -884 Z = 382 ADC2 = -77
+I (30861) lis3dh_rs: X =    92 mg, Y =  -884 mg, Z =   382 mg, ADC2 =  -77
+ets Jun  8 2016 00:22:57
+
+rst:0x1 (POWERON_RESET),boot:0x33 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:6176
+load:0x40078000,len:15700
+ho 0 tail 12 room 4
+load:0x40080400,len:4
+load:0x40080404,len:3668
+entry 0x4008061c
+I (31) boot: ESP-IDF v5.1.1-686-gb6a66b7d8c 2nd stage bootloader
+I (31) boot: compile time Dec  7 2023 16:27:06
+W (31) boot: Unicore bootloader
+I (33) boot: chip revision: v1.0
+I (36) boot.esp32: SPI Speed      : 40MHz
+I (40) boot.esp32: SPI Mode       : DIO
+I (44) boot.esp32: SPI Flash Size : 4MB
+I (47) boot: Enabling RNG early entropy source...
+I (52) boot: Partition Table:
+I (54) boot: ## Label            Usage          Type ST Offset   Length
+I (61) boot:  0 otadata          OTA data         01 00 0000d000 00002000
+I (67) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (74) boot:  2 ota_0            OTA app          00 10 00010000 00180000
+I (80) boot:  3 ota_1            OTA app          00 11 00190000 00180000
+I (87) boot:  4 nvs              WiFi data        01 02 00310000 00080000
+I (93) boot: End of partition table
+I (96) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=13190h ( 78224) map
+I (132) esp_image: segment 1: paddr=000231b8 vaddr=3ffb0000 size=023fch (  9212) load
+I (136) esp_image: segment 2: paddr=000255bc vaddr=40080000 size=0aa5ch ( 43612) load
+I (154) esp_image: segment 3: paddr=00030020 vaddr=400d0020 size=42910h (272656) map
+I (253) esp_image: segment 4: paddr=00072938 vaddr=4008aa5c size=01034h (  4148) load
+I (255) esp_image: segment 5: paddr=00073974 vaddr=50000000 size=00020h (    32) load
+I (263) boot: Loaded app from partition at offset 0x10000
+I (263) boot: Disabling RNG early entropy source...
+I (278) cpu_start: Unicore app
+I (278) cpu_start: Single core mode
+I (287) cpu_start: GPIO 3 and 1 are used as console UART I/O pins
+I (287) cpu_start: Pro cpu start user code
+I (287) cpu_start: cpu freq: 160000000 Hz
+I (291) app_init: Application information:
+I (294) app_init: Project name:     libespidf
+I (298) app_init: App version:      1
+I (302) app_init: Compile time:     Jan  1 1980 00:00:00
+I (307) app_init: ELF file SHA256:  b9fcde71a...
+I (311) app_init: ESP-IDF:          v5.5.5
+I (315) efuse_init: Min chip rev:     v0.0
+I (319) efuse_init: Max chip rev:     v3.99 
+I (323) efuse_init: Chip rev:         v1.0
+I (327) heap_init: Initializing. RAM available for dynamic allocation:
+I (333) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM
+I (338) heap_init: At 3FFB3040 len 0002CFC0 (179 KiB): DRAM
+I (343) heap_init: At 3FFE0440 len 0001FBC0 (126 KiB): D/IRAM
+I (349) heap_init: At 40078000 len 00008000 (32 KiB): IRAM
+I (354) heap_init: At 4008BA90 len 00014570 (81 KiB): IRAM
+I (359) heap_init: At 3FF80000 len 00002000 (8 KiB): RTCRAM
+I (366) spi_flash: detected chip: gd
+I (368) spi_flash: flash io: dio
+W (371) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (381) main_task: Started on CPU0
+I (381) main_task: Calling app_main()
+[c-printf] first line of main
+[write-fd1] first line of main
+[probe] first line of main: stdout fd=1 flags=0x0889 printf=30 errno=0 ferror=0 fflush=0 errno=0 write(fd1)=31 errno=0 stdin fd=0 stderr fd=2
+[c-printf] after link_patches
+[write-fd1] after link_patches
+[probe] after link_patches: stdout fd=1 flags=0x0889 printf=30 errno=0 ferror=0 fflush=0 errno=0 write(fd1)=31 errno=0 stdin fd=0 stderr fd=2
+[step] start
+[c-printf] before logger init
+[write-fd1] before logger init
+[probe] before logger init: stdout fd=1 flags=0x0889 printf=30 errno=0 ferror=0 fflush=0 errno=0 write(fd1)=31 errno=0 stdin fd=0 stderr fd=2
+[c-printf] after logger init
+[write-fd1] after logger init
+[probe] after logger init: stdout fd=1 flags=0x0889 printf=29 errno=0 ferror=0 fflush=0 errno=0 write(fd1)=30 errno=0 stdin fd=0 stderr fd=2
+[step] logger ready
+[log] log::STATIC_MAX_LEVEL = Trace
+[log] log::max_level() = Info
+[log] logger().enabled(Info, lis3dh_rs) = true
+[log] esp_log_level_get(lis3dh_rs) = 3
+[log] esp_log_level_get(*) = 3
+[log] module_path = lis3dh_rs
+[log] task _stdout = 0x3ffaea5c, global _stdout = 0x3ffaea5c
+[log] task stdout _flags = 0x0889, _file = 1
+[log] test 1: println! (Rust std stdout)
+[log] test 2: C printf
+[log] test 3: fwrite to task _stdout, then fflush
+I (491) lis3dh_rs: [log] test 4: log::info!, then fflush
+I (501) lis3dh_rs: [log] test 5: log::info!, no flush
+[log] test 6: esp_log_write
+[log] diagnostics done
+I (511) lis3dh_rs: log test line
+[step] peripherals taken
+[step] GPIO5 low
+[step] bus idle: SDA = 1, SCL = 1
+I (531) lis3dh_rs: bus idle levels: SDA = 1, SCL = 1
+[step] I2C driver ready
+[scan] device at 0x19, reg 0x0F = 0x33
+[scan] device at 0x48, reg 0x0F = 0x75
+[step] scan done
+I (561) lis3dh_rs: LIS3DH WHO_AM_I = 0x33 (expect 0x33)
+I (561) lis3dh_rs: WHO_AM_I (write + read) = 0x33
+[data] X = 81 Y = -882 Z = 375 ADC2 = -77
+I (861) lis3dh_rs: X =    81 mg, Y =  -882 mg, Z =   375 mg, ADC2 =  -77
+[data] X = 77 Y = -885 Z = 369 ADC2 = -78
+I (1861) lis3dh_rs: X =    77 mg, Y =  -885 mg, Z =   369 mg, ADC2 =  -78
+[data] X = 89 Y = -914 Z = 387 ADC2 = -77
+I (2861) lis3dh_rs: X =    89 mg, Y =  -914 mg, Z =   387 mg, ADC2 =  -77
+[data] X = 86 Y = -887 Z = 368 ADC2 = -77
+I (3861) lis3dh_rs: X =    86 mg, Y =  -887 mg, Z =   368 mg, ADC2 =  -77
+[data] X = 80 Y = -891 Z = 374 ADC2 = -77
+I (4861) lis3dh_rs: X =    80 mg, Y =  -891 mg, Z =   374 mg, ADC2 =  -77
+[data] X = 81 Y = -886 Z = 370 ADC2 = -76
+I (5861) lis3dh_rs: X =    81 mg, Y =  -886 mg, Z =   370 mg, ADC2 =  -76
+[data] X = 83 Y = -887 Z = 367 ADC2 = -77
+I (6861) lis3dh_rs: X =    83 mg, Y =  -887 mg, Z =   367 mg, ADC2 =  -77
+[data] X = 82 Y = -890 Z = 370 ADC2 = -77
+I (7861) lis3dh_rs: X =    82 mg, Y =  -890 mg, Z =   370 mg, ADC2 =  -77
+[data] X = 83 Y = -888 Z = 374 ADC2 = -77
+I (8861) lis3dh_rs: X =    83 mg, Y =  -888 mg, Z =   374 mg, ADC2 =  -77
+[data] X = 87 Y = -886 Z = 367 ADC2 = -77
+I (9861) lis3dh_rs: X =    87 mg, Y =  -886 mg, Z =   367 mg, ADC2 =  -77
+[data] X = 83 Y = -885 Z = 368 ADC2 = -78
+I (10861) lis3dh_rs: X =    83 mg, Y =  -885 mg, Z =   368 mg, ADC2 =  -78
+[data] X = 81 Y = -891 Z = 368 ADC2 = -77
+I (11861) lis3dh_rs: X =    81 mg, Y =  -891 mg, Z =   368 mg, ADC2 =  -77
+[data] X = 86 Y = -885 Z = 372 ADC2 = -78
+I (12861) lis3dh_rs: X =    86 mg, Y =  -885 mg, Z =   372 mg, ADC2 =  -78
+[data] X = 86 Y = -885 Z = 371 ADC2 = -77
+I (13861) lis3dh_rs: X =    86 mg, Y =  -885 mg, Z =   371 mg, ADC2 =  -77
+[data] X = 83 Y = -883 Z = 373 ADC2 = -77
+I (14861) lis3dh_rs: X =    83 mg, Y =  -883 mg, Z =   373 mg, ADC2 =  -77
+[data] X = 80 Y = -887 Z = 369 ADC2 = -76
+I (15861) lis3dh_rs: X =    80 mg, Y =  -887 mg, Z =   369 mg, ADC2 =  -76
+[data] X = 82 Y = -880 Z = 372 ADC2 = -77
+I (16861) lis3dh_rs: X =    82 mg, Y =  -880 mg, Z =   372 mg, ADC2 =  -77
+[data] X = 85 Y = -887 Z = 373 ADC2 = -77
+I (17861) lis3dh_rs: X =    85 mg, Y =  -887 mg, Z =   373 mg, ADC2 =  -77
+[data] X = 78 Y = -886 Z = 368 ADC2 = -77
+I (18861) lis3dh_rs: X =    78 mg, Y =  -886 mg, Z =   368 mg, ADC2 =  -77
+[data] X = 88 Y = -885 Z = 372 ADC2 = -76
+I (19861) lis3dh_rs: X =    88 mg, Y =  -885 mg, Z =   372 mg, ADC2 =  -76
+[data] X = 83 Y = -883 Z = 374 ADC2 = -78
+I (20861) lis3dh_rs: X =    83 mg, Y =  -883 mg, Z =   374 mg, ADC2 =  -78
+[data] X = 81 Y = -888 Z = 370 ADC2 = -77
+I (21861) lis3dh_rs: X =    81 mg, Y =  -888 mg, Z =   370 mg, ADC2 =  -77
+[data] X = 81 Y = -888 Z = 366 ADC2 = -78
+I (22861) lis3dh_rs: X =    81 mg, Y =  -888 mg, Z =   366 mg, ADC2 =  -78
+[data] X = 81 Y = -885 Z = 366 ADC2 = -77
+I (23861) lis3dh_rs: X =    81 mg, Y =  -885 mg, Z =   366 mg, ADC2 =  -77
+[data] X = 84 Y = -885 Z = 372 ADC2 = -77
+I (24861) lis3dh_rs: X =    84 mg, Y =  -885 mg, Z =   372 mg, ADC2 =  -77
+[data] X = 83 Y = -886 Z = 371 ADC2 = -78
+I (25861) lis3dh_rs: X =    83 mg, Y =  -886 mg, Z =   371 mg, ADC2 =  -78
+[data] X = 78 Y = -889 Z = 368 ADC2 = -76
+I (26861) lis3dh_rs: X =    78 mg, Y =  -889 mg, Z =   368 mg, ADC2 =  -76
+[data] X = 83 Y = -890 Z = 370 ADC2 = -77
+I (27861) lis3dh_rs: X =    83 mg, Y =  -890 mg, Z =   370 mg, ADC2 =  -77
+[data] X = 84 Y = -887 Z = 367 ADC2 = -77
+I (28861) lis3dh_rs: X =    84 mg, Y =  -887 mg, Z =   367 mg, ADC2 =  -77
+[data] X = 82 Y = -891 Z = 370 ADC2 = -77
+I (29861) lis3dh_rs: X =    82 mg, Y =  -891 mg, Z =   370 mg, ADC2 =  -77
+[data] X = 80 Y = -884 Z = 373 ADC2 = -78
+I (30861) lis3dh_rs: X =    80 mg, Y =  -884 mg, Z =   373 mg, ADC2 =  -78
+[data] X = 85 Y = -887 Z = 371 ADC2 = -77
+I (31861) lis3dh_rs: X =    85 mg, Y =  -887 mg, Z =   371 mg, ADC2 =  -77
+[data] X = 83 Y = -886 Z = 370 ADC2 = -77
+I (32861) lis3dh_rs: X =    83 mg, Y =  -886 mg, Z =   370 mg, ADC2 =  -77
+[data] X = 80 Y = -885 Z = 369 ADC2 = -78
+I (33861) lis3dh_rs: X =    80 mg, Y =  -885 mg, Z =   369 mg, ADC2 =  -78
+[data] X = 82 Y = -883 Z = 373 ADC2 = -77
+I (34861) lis3dh_rs: X =    82 mg, Y =  -883 mg, Z =   373 mg, ADC2 =  -77
+[data] X = 81 Y = -882 Z = 373 ADC2 = -77
+I (35861) lis3dh_rs: X =    81 mg, Y =  -882 mg, Z =   373 mg, ADC2 =  -77
+[data] X = 79 Y = -888 Z = 370 ADC2 = -77
+I (36861) lis3dh_rs: X =    79 mg, Y =  -888 mg, Z =   370 mg, ADC2 =  -77
+[data] X = 78 Y = -883 Z = 370 ADC2 = -77
+I (37861) lis3dh_rs: X =    78 mg, Y =  -883 mg, Z =   370 mg, ADC2 =  -77
+[data] X = 81 Y = -886 Z = 366 ADC2 = -79
+I (38861) lis3dh_rs: X =    81 mg, Y =  -886 mg, Z =   366 mg, ADC2 =  -79
+[data] X = 81 Y = -885 Z = 371 ADC2 = -77
+I (39861) lis3dh_rs: X =    81 mg, Y =  -885 mg, Z =   371 mg, ADC2 =  -77
+[data] X = 87 Y = -888 Z = 369 ADC2 = -78
+I (40861) lis3dh_rs: X =    87 mg, Y =  -888 mg, Z =   369 mg, ADC2 =  -78
+[data] X = 76 Y = -893 Z = 373 ADC2 = -77
+I (41861) lis3dh_rs: X =    76 mg, Y =  -893 mg, Z =   373 mg, ADC2 =  -77
+[data] X = 86 Y = -890 Z = 366 ADC2 = -78
+I (42861) lis3dh_rs: X =    86 mg, Y =  -890 mg, Z =   366 mg, ADC2 =  -78
+[data] X = 84 Y = -888 Z = 375 ADC2 = -77
+I (43861) lis3dh_rs: X =    84 mg, Y =  -888 mg, Z =   375 mg, ADC2 =  -77
+[data] X = 82 Y = -885 Z = 369 ADC2 = -77
+I (44861) lis3dh_rs: X =    82 mg, Y =  -885 mg, Z =   369 mg, ADC2 =  -77
+[data] X = 86 Y = -889 Z = 364 ADC2 = -77
+I (45861) lis3dh_rs: X =    86 mg, Y =  -889 mg, Z =   364 mg, ADC2 =  -77
+[data] X = 81 Y = -885 Z = 371 ADC2 = -77
+I (46861) lis3dh_rs: X =    81 mg, Y =  -885 mg, Z =   371 mg, ADC2 =  -77
+[data] X = 76 Y = -885 Z = 376 ADC2 = -77
+I (47861) lis3dh_rs: X =    76 mg, Y =  -885 mg, Z =   376 mg, ADC2 =  -77
+[data] X = 78 Y = -880 Z = 372 ADC2 = -79
+I (48861) lis3dh_rs: X =    78 mg, Y =  -880 mg, Z =   372 mg, ADC2 =  -79
+[data] X = 82 Y = -891 Z = 361 ADC2 = -78
+I (49861) lis3dh_rs: X =    82 mg, Y =  -891 mg, Z =   361 mg, ADC2 =  -78
+[data] X = 84 Y = -894 Z = 371 ADC2 = -78
+I (50861) lis3dh_rs: X =    84 mg, Y =  -894 mg, Z =   371 mg, ADC2 =  -78
+[data] X = 86 Y = -889 Z = 373 ADC2 = -77
+I (51861) lis3dh_rs: X =    86 mg, Y =  -889 mg, Z =   373 mg, ADC2 =  -77
+[data] X = 84 Y = -887 Z = 374 ADC2 = -76
+I (52861) lis3dh_rs: X =    84 mg, Y =  -887 mg, Z =   374 mg, ADC2 =  -76
+[data] X = 88 Y = -885 Z = 374 ADC2 = -78
+I (53861) lis3dh_rs: X =    88 mg, Y =  -885 mg, Z =   374 mg, ADC2 =  -78
+[data] X = 83 Y = -886 Z = 371 ADC2 = -77
+I (54861) lis3dh_rs: X =    83 mg, Y =  -886 mg, Z =   371 mg, ADC2 =  -77
+[data] X = 83 Y = -888 Z = 370 ADC2 = -77
+I (55861) lis3dh_rs: X =    83 mg, Y =  -888 mg, Z =   370 mg, ADC2 =  -77
+[data] X = 78 Y = -882 Z = 376 ADC2 = -78
+I (56861) lis3dh_rs: X =    78 mg, Y =  -882 mg, Z =   376 mg, ADC2 =  -78
+[data] X = 86 Y = -886 Z = 371 ADC2 = -77
+I (57861) lis3dh_rs: X =    86 mg, Y =  -886 mg, Z =   371 mg, ADC2 =  -77
+[data] X = 86 Y = -880 Z = 368 ADC2 = -78
+I (58861) lis3dh_rs: X =    86 mg, Y =  -880 mg, Z =   368 mg, ADC2 =  -78
+[data] X = 87 Y = -885 Z = 370 ADC2 = -77
+I (59861) lis3dh_rs: X =    87 mg, Y =  -885 mg, Z =   370 mg, ADC2 =  -77
+[data] X = 84 Y = -887 Z = 371 ADC2 = -76
+I (60861) lis3dh_rs: X =    84 mg, Y =  -887 mg, Z =   371 mg, ADC2 =  -76
+[data] X = 81 Y = -885 Z = 375 ADC2 = -78
+I (61861) lis3dh_rs: X =    81 mg, Y =  -885 mg, Z =   375 mg, ADC2 =  -78
+[data] X = 84 Y = -888 Z = 370 ADC2 = -77
+I (62861) lis3dh_rs: X =    84 mg, Y =  -888 mg, Z =   370 mg, ADC2 =  -77
+[data] X = 80 Y = -878 Z = 380 ADC2 = -78
+I (63861) lis3dh_rs: X =    80 mg, Y =  -878 mg, Z =   380 mg, ADC2 =  -78
+[data] X = 82 Y = -886 Z = 374 ADC2 = -77
+I (64861) lis3dh_rs: X =    82 mg, Y =  -886 mg, Z =   374 mg, ADC2 =  -77
+[data] X = 81 Y = -882 Z = 368 ADC2 = -77
+I (65861) lis3dh_rs: X =    81 mg, Y =  -882 mg, Z =   368 mg, ADC2 =  -77
+[data] X = 82 Y = -884 Z = 371 ADC2 = -78
+I (66861) lis3dh_rs: X =    82 mg, Y =  -884 mg, Z =   371 mg, ADC2 =  -78
+[data] X = 84 Y = -883 Z = 369 ADC2 = -78
+I (67861) lis3dh_rs: X =    84 mg, Y =  -883 mg, Z =   369 mg, ADC2 =  -78
+[data] X = 80 Y = -888 Z = 369 ADC2 = -77
+I (68861) lis3dh_rs: X =    80 mg, Y =  -888 mg, Z =   369 mg, ADC2 =  -77
+[data] X = 81 Y = -883 Z = 370 ADC2 = -79
+I (69861) lis3dh_rs: X =    81 mg, Y =  -883 mg, Z =   370 mg, ADC2 =  -79
+[data] X = 83 Y = -888 Z = 371 ADC2 = -77
+I (70861) lis3dh_rs: X =    83 mg, Y =  -888 mg, Z =   371 mg, ADC2 =  -77
+[data] X = 88 Y = -884 Z = 370 ADC2 = -78
+I (71861) lis3dh_rs: X =    88 mg, Y =  -884 mg, Z =   370 mg, ADC2 =  -78

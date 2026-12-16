@@ -1,0 +1,45 @@
+# jailbrewed
+
+Open firmware for KegLand RAPT devices. For us cheap arse customers and freeloaders.
+
+jailbrewed replaces the stock firmware, so the device works without the RAPT cloud.
+This is an independent hobby project. It is not affiliated with or endorsed by KegLand.
+RAPT and KegLand are trademarks of their owners.
+
+## Status
+
+| Device | Folder | State |
+|---|---|---|
+| RAPT Pill (hydrometer) | [`pill/`](pill/) | Early. Hardware mapped and tested. The firmware reads the sensors, sleeps, wakes on motion and updates over the serial port. No Wi-Fi or Bluetooth yet, so it is **not usable as a hydrometer yet**. |
+
+Other RAPT devices can follow. Each device gets its own folder.
+
+Do you want a working open Pill now? See [Related work](#related-work).
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `pill/` | RAPT Pill: firmware, hardware probe, hardware map (`HARDWARE.md`), test logs |
+| `crates/serial-ota/` | Firmware update and control over the UART0 console, for any ESP-IDF device |
+| `tools/serial_ota.py` | Host side of the serial update |
+
+The firmware is in Rust, on ESP-IDF (`std`), with [esp-rs](https://github.com/esp-rs).
+
+## Before you flash anything
+
+Make a full backup of the flash first. It is the only way back to the stock firmware.
+The backup holds your Wi-Fi credentials, the device certificates and keys.
+**Do not publish or share a flash backup.** See [`pill/README.md`](pill/README.md).
+
+## Related work
+
+| Project | What it is |
+|---|---|
+| [OpenPill](https://github.com/keredson/openpill) | Open firmware for the RAPT Pill in C (ESP-IDF, GPL-3.0), with the same goal as this project. It already has Bluetooth and Wi-Fi reporting, a web app and Bluetooth updates. Its battery formula is in our `HARDWARE.md`. |
+| [Rapt-Details](https://github.com/BestEnemies/Rapt-Details) | Reverse-engineering notes for RAPT devices: a Pill teardown and firmware analysis, the Bluetooth protocols of the Pill, Laser Level and FridgeG5 chamber, and a replacement firmware for the chamber screen. |
+| [GravityMon](https://github.com/mp-se/gravitymon) | Open firmware for iSpindel-type hydrometers. It does not support the Pill hardware. We looked at a port and chose our own firmware instead. |
+
+## License
+
+MIT. See [LICENSE](LICENSE).

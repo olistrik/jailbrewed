@@ -1,0 +1,13 @@
+[package]
+name = "serial-ota"
+version = "0.1.0"
+edition = "2021"
+description = "Firmware update and control over the UART0 console of an ESP-IDF app"
+license = "MIT"
+publish = false
+
+[dependencies]
+anyhow = "1"
+crc32fast = "1"
+log = "0.4"
+esp-idf-svc = "0.54"

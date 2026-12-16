@@ -1,0 +1,136 @@
+image pill/target/probe.bin: 512160 bytes, crc32 e63c64e5
+#PONG 0.1.0+1797426881 ota_1 Valid
+erasing the other slot ...
+
+device: #OTA DONE
+waiting for the new app ...
+#PONG 0.1.0+1797429292 ota_0 Valid
+#REBOOT
+   0.19  ets Jun  8 2016 00:22:57
+   0.19  
+   0.19  rst:0xc (SW_CPU_RESET),boot:0x33 (SPI_FAST_FLASH_BOOT)
+   0.19  configsip: 0, SPIWP:0xee
+   0.19  clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+   0.19  mode:DIO, clock div:2
+   0.19  load:0x3fff0030,len:6176
+   0.19  load:0x40078000,len:15700
+   0.19  ho 0 tail 12 room 4
+   0.19  load:0x40080400,len:4
+   0.19  load:0x40080404,len:3668
+   0.19  entry 0x4008061c
+   0.19  I (31) boot: ESP-IDF v5.1.1-686-gb6a66b7d8c 2nd stage bootloader
+   0.19  I (31) boot: compile time Dec  7 2023 16:27:06
+   0.19  W (31) boot: Unicore bootloader
+   0.23  I (33) boot: chip revision: v1.0
+   0.23  I (36) boot.esp32: SPI Speed      : 40MHz
+   0.23  I (40) boot.esp32: SPI Mode       : DIO
+   0.23  I (44) boot.esp32: SPI Flash Size : 4MB
+   0.23  I (47) boot: Enabling RNG early entropy source...
+   0.23  I (52) boot: Partition Table:
+   0.23  I (54) boot: ## Label            Usage          Type ST Offset   Length
+   0.23  I (61) boot:  0 otadata          OTA data         01 00 0000d000 00002000
+   0.23  I (67) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+   0.27  I (74) boot:  2 ota_0            OTA app          00 10 00010000 00180000
+   0.27  I (80) boot:  3 ota_1            OTA app          00 11 00190000 00180000
+   0.27  I (87) boot:  4 nvs              WiFi data        01 02 00310000 00080000
+   0.27  I (93) boot: End of partition table
+   0.27  I (97) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=1ada0h (109984) map
+   0.32  I (144) esp_image: segment 1: paddr=0002adc8 vaddr=3ffb0000 size=0250ch (  9484) load
+   0.32  I (148) esp_image: segment 2: paddr=0002d2dc vaddr=40080000 size=02d3ch ( 11580) load
+   0.32  I (153) esp_image: segment 3: paddr=00030020 vaddr=400d0020 size=53570h (341360) map
+   0.48  I (278) esp_image: segment 4: paddr=00083598 vaddr=40082d3c size=09ab0h ( 39600) load
+   0.48  I (295) esp_image: segment 5: paddr=0008d050 vaddr=50000000 size=00020h (    32) load
+   0.48  I (302) boot: Loaded app from partition at offset 0x10000
+   0.48  I (302) boot: Disabling RNG early entropy source...
+   0.48  I (313) cpu_start: Unicore app
+   0.48  I (313) cpu_start: Single core mode
+   0.48  I (321) cpu_start: GPIO 3 and 1 are used as console UART I/O pins
+   0.48  I (321) cpu_start: Pro cpu start user code
+   0.52  I (321) cpu_start: cpu freq: 160000000 Hz
+   0.52  I (325) app_init: Application information:
+   0.52  I (329) app_init: Project name:     libespidf
+   0.52  I (333) app_init: App version:      1
+   0.52  I (336) app_init: Compile time:     Jan  1 1980 00:00:00
+   0.52  I (341) app_init: ELF file SHA256:  80bdf7384...
+   0.52  I (346) app_init: ESP-IDF:          v5.5.5
+   0.52  I (349) efuse_init: Min chip rev:     v0.0
+   0.52  I (353) efuse_init: Max chip rev:     v3.99 
+   0.52  I (357) efuse_init: Chip rev:         v1.0
+   0.56  I (361) heap_init: Initializing. RAM available for dynamic allocation:
+   0.56  I (367) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM
+   0.56  I (372) heap_init: At 3FFB2DC0 len 0002D240 (180 KiB): DRAM
+   0.56  I (378) heap_init: At 3FFE0440 len 0001FBC0 (126 KiB): D/IRAM
+   0.56  I (383) heap_init: At 40078000 len 00008000 (32 KiB): IRAM
+   0.56  I (388) heap_init: At 4008C7EC len 00013814 (78 KiB): IRAM
+   0.56  I (394) heap_init: At 3FF80000 len 00002000 (8 KiB): RTCRAM
+   0.56  I (400) spi_flash: detected chip: gd
+   0.56  I (402) spi_flash: flash io: dio
+   0.62  W (405) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+   0.62  I (415) main_task: Started on CPU0
+   0.62  I (415) main_task: Calling app_main()
+   0.62  I (425) uart: queue free spaces: 10
+   0.62  I (435) esp_idf_svc::ota: Dropped
+   0.62  I (435) esp_idf_svc::ota: Dropped
+   0.62  
+   0.62  
+   0.62  probe 0.1.0+1797429292 for RAPT Pill, slot ota_0 Valid
+   0.62  flash JEDEC ID 0xC86016
+   0.62  boot: GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+   2.81  I2C scan (port 0, SDA 25, SCL 26): 0x19 0x48
+   2.81  LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+   3.00  
+   3.00  === Test 1: external pull on GPIO5 ===
+   3.26    GPIO5 input, no pull            : read high 20 of 20 times
+   3.51    GPIO5 input, internal pull-down : read high  0 of 20 times
+   3.76    GPIO5 input, internal pull-up   : read high 20 of 20 times
+   3.76    -> GPIO5 follows the internal pulls: no strong external pull.
+   3.76  
+   3.76  === Test 2: which GPIO is LIS3DH INT1 / INT2 ===
+   3.91    step 1 (expect no source, active-high: INT1 = 0, INT2 = 0): GPIO34 = 0, GPIO35 = 0
+   4.06    step 2 (expect no source, active-low:  INT1 = 1, INT2 = 1): GPIO34 = 1, GPIO35 = 1
+   4.21    step 3 (expect DRDY on INT1, active-high: INT1 = 1, INT2 = 0): GPIO34 = 1, GPIO35 = 0
+   4.37    step 4 (expect DRDY on INT1, active-low:  INT1 = 0, INT2 = 1): GPIO34 = 0, GPIO35 = 1
+   4.37    -> GPIO34 = LIS3DH INT1, GPIO35 = LIS3DH INT2
+   4.37  
+   4.37  === Test 3: effect of GPIO5 on the sensors ===
+   4.66  LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+   4.85    [input, no pull]
+   5.66    LIS3DH ADC1 =  -508.0, ADC2 =  -508.0, ADC3 =  -508.0 (raw, avg of 16)
+   5.66    LIS3DH X =     74 mg, Y =   -890 mg, Z =    358 mg
+   5.70    TMP1075: ID 0x7500 (expect 0x75xx), 22.875 C
+   5.70    GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+   5.99  LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+   6.18    [output LOW]
+   7.00    LIS3DH ADC1 =    95.1, ADC2 =   -93.6, ADC3 =   -35.4 (raw, avg of 16)
+   7.00    LIS3DH X =     76 mg, Y =   -890 mg, Z =    357 mg
+   7.04    TMP1075: ID 0x7500 (expect 0x75xx), 22.875 C
+   7.04    GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+   7.33  LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+   7.52    [output HIGH]
+   8.34    LIS3DH ADC1 =  -458.8, ADC2 =  -508.0, ADC3 =  -508.0 (raw, avg of 16)
+   8.34    LIS3DH X =     76 mg, Y =   -890 mg, Z =    370 mg
+   8.38    TMP1075: ID 0x7500 (expect 0x75xx), 22.875 C
+   8.38    GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+   8.67  LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+   8.86    [output LOW]
+   9.68    LIS3DH ADC1 =    95.4, ADC2 =   -94.1, ADC3 =   -33.9 (raw, avg of 16)
+   9.68    LIS3DH X =     76 mg, Y =   -889 mg, Z =    357 mg
+   9.72    TMP1075: ID 0x7500 (expect 0x75xx), 22.875 C
+   9.72    GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+  10.01  LIS3DH: WHO_AM_I = 0x33 (expect 0x33)
+  10.21    [input, no pull]
+  11.02    LIS3DH ADC1 =  -508.0, ADC2 =  -508.0, ADC3 =  -508.0 (raw, avg of 16)
+  11.02    LIS3DH X =     73 mg, Y =   -890 mg, Z =    355 mg
+  11.06    TMP1075: ID 0x7500 (expect 0x75xx), 22.875 C
+  11.06    GPIO23 (charger) = 0, GPIO34 = 0, GPIO35 = 0
+  13.26  I2C scan (port 0, SDA 25, SCL 26): 0x19 0x48
+  13.26  
+  13.26  === Test 4: ADC2 settling after GPIO5 goes low ===
+  17.23    run 1: divider off: -508; on, every 40 ms: -508 -95 -94 -94 -94 -93 -94 -93 -94 -94 -93 -93 -93 -95 -93 -95 -95 -95 -94 -94 -95 -93 -94 -92 -95
+  21.20    run 2: divider off: -508; on, every 40 ms: -508 -94 -95 -94 -93 -95 -94 -93 -93 -94 -94 -93 -94 -95 -95 -94 -94 -95 -94 -94 -94 -93 -93 -94 -93
+  25.18    run 3: divider off: -508; on, every 40 ms: -508 -94 -94 -94 -93 -95 -93 -94 -94 -94 -94 -93 -94 -93 -94 -93 -93 -94 -93 -95 -95 -94 -93 -93 -95
+  25.18  
+  25.18  === Status every 10 s (GPIO5 low: divider on) ===
+  25.99  t = 0 s, GPIO23 = 0, ADC2 = -94.2 (avg 16), T = 22.94 C
+  36.14  t = 10 s, GPIO23 = 0, ADC2 = -93.7 (avg 16), T = 22.94 C
+  46.28  t = 20 s, GPIO23 = 0, ADC2 = -93.5 (avg 16), T = 23.00 C

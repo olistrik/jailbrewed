@@ -1,0 +1,108 @@
+# jailbrewed: RAPT Pill
+
+Firmware for the RAPT Pill hydrometer (device type `PillG1`, ESP32-S0WD, 4 MB flash).
+
+The pins, the sensors and how the stock firmware uses them are in [HARDWARE.md](HARDWARE.md).
+
+## Programs
+
+| Program | What it does |
+|---|---|
+| `firmware` | Each wake: reads the LIS3DH (tilt, battery on ADC2) and the charger status, listens 3 s for a serial command, then deep sleep. Wakes after 20 s or on motion. No radio yet. |
+| `probe` | Hardware tests: GPIO5, the LIS3DH interrupt lines, the effect of GPIO5 on the ADCs, ADC2 settling. Then a status line every 10 s. It does not sleep. |
+
+Both programs run the serial update (crate [`serial-ota`](../crates/serial-ota/)), so you can
+change programs without download mode. Both mark themselves valid only when the serial update
+runs. The stock bootloader has app rollback enabled, so a broken program goes back to the
+previous one at the next reset.
+
+## Tested hardware
+
+PCB rev 3.1, ESP32-S0WD rev v1.0, GigaDevice flash (JEDEC ID 0xC86016). Other revisions can
+differ. Run the `probe` first and compare its output with `results/2026-12-16_probe.log`.
+
+## Connect
+
+You need a 3.3 V USB serial adapter. Open the Pill and connect:
+
+| Pill | Adapter |
+|---|---|
+| GPIO1 (U0TXD) | RX |
+| GPIO3 (U0RXD) | TX |
+| GND | GND |
+| IO0 | to GND by hand, only for download mode |
+
+Serial: 115200 baud. For download mode, hold IO0 at GND while you reset the Pill (or connect
+power). The commands below use `--before no-reset --after no-reset`, because they do not
+expect the adapter to control EN and IO0.
+
+The Pill needs its battery to start. With a low battery it starts only with USB power connected.
+
+## Build
+
+1. Install the Rust toolchain for Xtensa with [espup](https://github.com/esp-rs/espup):
+   `espup install`. This writes `~/export-esp.sh`.
+2. Install `ldproxy`: `cargo install ldproxy`.
+3. Install `esptool` version 5 or later. Version 4 uses `write_flash` and `no_reset` with underscores.
+4. Run `./build.sh`.
+
+The first build downloads and builds ESP-IDF v5.5.5 into `.embuild/`. This takes a while and
+about 8 GB. The output is `target/firmware.bin` and `target/probe.bin`.
+
+`build.sh` has workarounds for NixOS. On other systems it runs `cargo build --release`.
+
+## First install
+
+All `esptool` commands below need download mode. Set it again before each command.
+
+1. **Back up the full flash, two times, and compare.**
+   The backup holds your Wi-Fi credentials, the device certificates and keys.
+   **Do not publish or share it.**
+
+   ```sh
+   esptool --port /dev/ttyUSB0 --baud 460800 --before no-reset --after no-reset \
+     read-flash 0 0x400000 pill-backup-1.bin
+   esptool --port /dev/ttyUSB0 --baud 460800 --before no-reset --after no-reset \
+     read-flash 0 0x400000 pill-backup-2.bin
+   cmp pill-backup-1.bin pill-backup-2.bin && echo identical
+   ```
+
+2. **Write the probe to the first app slot (`ota_0`) and erase `otadata`.**
+   With `otadata` erased, the bootloader starts `ota_0`. The bootloader and the partition table
+   stay as they are.
+
+   ```sh
+   esptool --port /dev/ttyUSB0 --baud 460800 --before no-reset --after no-reset \
+     write-flash 0x10000 target/probe.bin
+   esptool --port /dev/ttyUSB0 --baud 460800 --before no-reset --after no-reset \
+     erase-region 0xd000 0x2000
+   ```
+
+3. Reset the Pill without IO0 at GND, and read the probe output:
+   `python3 ../tools/serial_ota.py monitor 60` (needs `pyserial`).
+
+## Update over the serial port
+
+No download mode needed. The update writes the other app slot, then restarts.
+
+```sh
+python3 ../tools/serial_ota.py flash target/firmware.bin
+```
+
+While the firmware sleeps, the tool repeats `PING` until the Pill wakes (at most 20 s).
+Other commands: `ping`, `sleep` (lets the Pill sleep again), `reboot`, `monitor [seconds]`.
+
+## Restore the stock firmware
+
+In download mode:
+
+```sh
+esptool --port /dev/ttyUSB0 --baud 460800 --before no-reset --after no-reset \
+  write-flash 0 pill-backup-1.bin
+esptool --port /dev/ttyUSB0 --baud 460800 --before no-reset --after no-reset \
+  verify-flash 0 pill-backup-1.bin
+```
+
+## Results
+
+`results/` holds the logs of the tests that `HARDWARE.md` refers to.
