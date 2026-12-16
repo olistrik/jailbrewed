@@ -7,6 +7,7 @@ pub mod board;
 pub mod gravity;
 pub mod lis3dh;
 pub mod rapt;
+pub mod settings;
 pub mod stock_nvs;
 pub mod tmp1075;
 

@@ -8,7 +8,7 @@ The pins, the sensors and how the stock firmware uses them are in [HARDWARE.md](
 
 | Program | What it does |
 |---|---|
-| `firmware` | Each wake: reads the LIS3DH (tilt, battery on ADC2) and the charger status, listens 3 s for a serial command, then deep sleep. Wakes after 20 s or on motion. No radio yet. |
+| `firmware` | Each wake: reads tilt, gravity, temperature, battery and USB power, broadcasts them over BLE, and waits 3 s (10 s with USB power) for a serial command or a BLE connection. Then deep sleep until the next wake (setting `sleep_s`) or motion. |
 | `probe` | Hardware tests: GPIO5, the LIS3DH interrupt lines, the effect of GPIO5 on the ADCs, ADC2 settling. Then a status line every 10 s. It does not sleep. |
 
 Both programs run the serial update (crate [`serial-ota`](../crates/serial-ota/)), so you can
@@ -91,6 +91,28 @@ python3 ../tools/serial_ota.py flash target/firmware.bin
 
 While the firmware sleeps, the tool repeats `PING` until the Pill wakes (at most 20 s).
 Other commands: `ping`, `sleep` (lets the Pill sleep again), `reboot`, `monitor [seconds]`.
+
+## Bluetooth
+
+The `firmware` broadcasts the RAPT v2 metrics packet at each wake, the same format as the stock
+firmware. Receivers that decode it, such as the Home Assistant RAPT integration (`rapt-ble`),
+work without changes. Gravity comes from the calibration formula that the stock firmware
+stored in NVS (`expr`), and the battery from `adc_cal`. See `HARDWARE.md`.
+
+The GATT service gives status, settings and commands. Use `tools/jb_ble.py` (needs `bleak`):
+
+```sh
+python3 ../tools/jb_ble.py scan
+python3 ../tools/jb_ble.py status
+python3 ../tools/jb_ble.py settings
+python3 ../tools/jb_ble.py set sleep_s=900
+python3 ../tools/jb_ble.py sleep
+```
+
+Settings: `sleep_s` (10 to 86400, the time between wakes) and `name` (the BLE name).
+**A settings write needs USB power on the Pill** ([ADR 0003](../docs/decisions/0003-ble-config-and-ota-need-usb-power.md)).
+Reads and the commands `stay`, `sleep` and `reboot` work without it. A BLE connection keeps
+the Pill awake until it ends or until `sleep`.
 
 ## Restore the stock firmware
 

@@ -869,6 +869,8 @@ dependencies = [
  "esp-idf-svc",
  "esp32-nimble",
  "log",
+ "serde",
+ "serde_json",
  "serial-ota",
 ]
 

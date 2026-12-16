@@ -10,7 +10,7 @@ RAPT and KegLand are trademarks of their owners.
 
 | Device | Folder | State |
 |---|---|---|
-| RAPT Pill (hydrometer) | [`pill/`](pill/) | Early. Hardware mapped and tested. The firmware reads the sensors, sleeps, wakes on motion and updates over the serial port. No Wi-Fi or Bluetooth yet, so it is **not usable as a hydrometer yet**. |
+| RAPT Pill (hydrometer) | [`pill/`](pill/) | Early. The firmware reads tilt, gravity (with the stock calibration), temperature and battery, broadcasts them over Bluetooth in the RAPT format, takes settings over Bluetooth, sleeps and wakes on motion. Updates go over the serial port; Bluetooth updates are next. Not tested in a fermenter yet. |
 
 Other RAPT devices can follow. Each device gets its own folder.
 
@@ -23,6 +23,7 @@ Do you want a working open Pill now? See [Related work](#related-work).
 | `pill/` | RAPT Pill: firmware, hardware probe, hardware map (`HARDWARE.md`), test logs |
 | `crates/serial-ota/` | Firmware update and control over the UART0 console, for any ESP-IDF device |
 | `tools/serial_ota.py` | Host side of the serial update |
+| `tools/jb_ble.py` | Bluetooth LE tool: scan, status, settings, commands |
 | `docs/decisions/` | Architecture decision records (ADRs): why the project is built this way |
 
 The firmware is in Rust, on ESP-IDF (`std`), with [esp-rs](https://github.com/esp-rs).

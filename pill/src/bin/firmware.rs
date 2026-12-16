@@ -4,10 +4,12 @@
 //! Each wake cycle:
 //! 1. Starts the serial update on UART0 (crate `serial-ota`, host `tools/serial_ota.py`).
 //! 2. Reads the LIS3DH (X/Y/Z, aux ADC2 = battery), the TMP1075 and the USB power status.
-//! 3. Broadcasts the RAPT v2 metrics packet over BLE during the wake window.
-//! 4. Waits `WINDOW_MS` for a serial command. Any command keeps the Pill awake (sensor line
-//!    and broadcast update every second, updates possible) until `SLEEP`.
-//! 5. Deep sleep, with wake on a timer (`SLEEP_S`) or on motion (LIS3DH INT1, ext1).
+//! 3. Broadcasts the RAPT v2 metrics packet over BLE during the wake window, and offers the
+//!    GATT service for status, settings and commands (see `ble`).
+//! 4. Waits `WINDOW_MS` for a serial command or a BLE connection. Either keeps the Pill awake
+//!    (sensor line, broadcast and status update every second) until `SLEEP` (serial), the
+//!    `"sleep"` command (BLE) or the end of the BLE connection.
+//! 5. Deep sleep, with wake on a timer (setting `sleep_s`) or on motion (LIS3DH INT1, ext1).
 //!
 //! The stock bootloader has app rollback enabled: the app marks itself valid when the update
 //! path runs, or the next reset starts the previous app again.
@@ -23,13 +25,13 @@ use esp_idf_svc::sys;
 
 use jailbrewed_pill::rapt::Metrics;
 use jailbrewed_pill::gravity::{self, Expr};
-use jailbrewed_pill::{battery, ble, board, lis3dh, program_id, retry, stock_nvs, tmp1075, BUILD_ID};
+use jailbrewed_pill::{battery, ble, board, lis3dh, program_id, retry, settings, stock_nvs, tmp1075, BUILD_ID};
 use serial_ota::{STAY_AWAKE, UPDATE_ACTIVE};
 
-/// Time after each wake in which a serial command keeps the Pill awake.
+/// Time after each wake in which a serial command or a BLE connection keeps the Pill awake.
 const WINDOW_MS: u32 = 3000;
-/// Timer wake interval.
-const SLEEP_S: u64 = 20;
+/// The same with USB power: long enough for a BLE connection from a slow central.
+const WINDOW_USB_MS: u32 = 10_000;
 /// ADC2 settles within one LIS3DH sample (40 ms at 25 Hz) after the divider turns on.
 /// Wait for two samples.
 const DIVIDER_SETTLE_MS: u32 = 80;
@@ -84,6 +86,18 @@ fn report(r: &Reading, cal: &Calibration, ble_on: bool) {
         r.adc2
     );
     if ble_on {
+        let status = serde_json::json!({
+            "build": program_id("firmware"),
+            "slot": serial_ota::running_slot(),
+            "tilt": round2(angle),
+            "sg": sg.map(|g| (g as f64 * 10_000.0).round() / 10_000.0),
+            "temp_c": r.temperature_c.map(round2),
+            "battery_mv": mv,
+            "battery_pct": pct.round(),
+            "usb_power": r.usb_power,
+            "xyz_mg": [x, y, z],
+        });
+        ble::set_status(&status.to_string());
         let m = Metrics {
             temperature_c: r.temperature_c.unwrap_or(0.0),
             gravity: sg,
@@ -95,6 +109,10 @@ fn report(r: &Reading, cal: &Calibration, ble_on: bool) {
             log::error!("BLE advertise failed: {e:?}");
         }
     }
+}
+
+fn round2(v: f32) -> f64 {
+    (v as f64 * 100.0).round() / 100.0
 }
 
 /// Per-device calibration from the stock NVS.
@@ -176,16 +194,25 @@ fn main() -> anyhow::Result<()> {
                 .ok(),
         },
     };
+    if nvs_ok {
+        log::info!("settings: {:?}", settings::current());
+        ble::start_server();
+    }
     read_and_report(&mut i2c, &charger, &cal, nvs_ok);
 
     // Serial window, then stay awake while a host talks to the Pill.
+    let window = if charger.is_low() { WINDOW_USB_MS } else { WINDOW_MS };
     let mut waited = 0;
-    while waited < WINDOW_MS && !STAY_AWAKE.load(Ordering::Relaxed) {
+    while waited < window && !STAY_AWAKE.load(Ordering::Relaxed) && !ble::connected() {
         FreeRtos::delay_ms(100);
         waited += 100;
     }
-    while STAY_AWAKE.load(Ordering::Relaxed) || UPDATE_ACTIVE.load(Ordering::Relaxed) {
+    while STAY_AWAKE.load(Ordering::Relaxed) || UPDATE_ACTIVE.load(Ordering::Relaxed) || ble::connected() {
         FreeRtos::delay_ms(1000);
+        if ble::take_sleep_request() {
+            STAY_AWAKE.store(false, Ordering::Relaxed);
+            break;
+        }
         if !UPDATE_ACTIVE.load(Ordering::Relaxed) {
             read_and_report(&mut i2c, &charger, &cal, nvs_ok);
         }
@@ -209,6 +236,7 @@ fn go_to_sleep(i2c: &mut I2cDriver, divider: PinDriver<'_, Output>) -> ! {
         FreeRtos::delay_ms(100);
     }
     let level = unsafe { sys::gpio_get_level(int1) };
+    let sleep_s = settings::current().sleep_s as u64;
 
     // Battery divider off (GPIO5 floating), GPIO12 isolated as the stock firmware does.
     drop(divider);
@@ -216,11 +244,11 @@ fn go_to_sleep(i2c: &mut I2cDriver, divider: PinDriver<'_, Output>) -> ! {
         sys::gpio_set_direction(board::BATTERY_DIVIDER, sys::gpio_mode_t_GPIO_MODE_INPUT);
         sys::gpio_set_pull_mode(board::BATTERY_DIVIDER, sys::gpio_pull_mode_t_GPIO_FLOATING);
         sys::rtc_gpio_isolate(board::ISOLATE_IN_SLEEP);
-        sys::esp_sleep_enable_timer_wakeup(SLEEP_S * 1_000_000);
+        sys::esp_sleep_enable_timer_wakeup(sleep_s * 1_000_000);
         sys::esp_sleep_enable_ext1_wakeup(1u64 << int1, sys::esp_sleep_ext1_wakeup_mode_t_ESP_EXT1_WAKEUP_ANY_HIGH);
     }
     let awake_ms = unsafe { sys::esp_timer_get_time() } / 1000;
-    log::info!("deep sleep: awake {awake_ms} ms since boot, INT1 = {level}, wake in {SLEEP_S} s or on motion");
+    log::info!("deep sleep: awake {awake_ms} ms since boot, INT1 = {level}, wake in {sleep_s} s or on motion");
     FreeRtos::delay_ms(20); // let the UART send the last line
     unsafe { sys::esp_deep_sleep_start() }
 }
