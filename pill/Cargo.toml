@@ -33,8 +33,6 @@ wifi = []
 https = ["wifi"]
 # mqtt:// and mqtts:// reports
 mqtt = ["wifi"]
-# Captive portal for the Wi-Fi settings, in the pairing window; see src/portal.rs
-portal = ["wifi"]
 
 [dependencies]
 anyhow = "1"
@@ -47,7 +45,3 @@ serial-ota = { path = "../crates/serial-ota" }
 
 [build-dependencies]
 embuild = "0.33"
-# secrets.yml, checked against src/settings_model.rs
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-serde_yaml_ng = "0.10"

@@ -12,7 +12,8 @@
 
 # Never publish a flash dump, wherever it is.
 *.bin
-# Settings built into the image (Wi-Fi password). See pill/secrets.example.yml.
+# Settings files for the tools (Wi-Fi password). See tools/config.example.yml.
+config.yml
 secrets.yml
 /pill/target/
 /pill/.embuild/

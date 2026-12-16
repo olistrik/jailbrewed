@@ -45,7 +45,12 @@ fn load() -> Option<Settings> {
         }
     }
     let text = std::ffi::CStr::from_bytes_until_nul(&buf).ok()?.to_str().ok()?;
-    serde_json::from_str(text).ok()
+    // Drop the keys that this firmware does not know (a setting that an older or newer
+    // firmware stored), so the other settings stay. Writes still refuse unknown keys.
+    let mut stored: serde_json::Value = serde_json::from_str(text).ok()?;
+    let known = serde_json::to_value(Settings::default()).ok()?;
+    stored.as_object_mut()?.retain(|k, _| known.get(k).is_some());
+    serde_json::from_value(stored).ok()
 }
 
 fn save(s: &Settings) -> anyhow::Result<()> {
@@ -61,59 +66,24 @@ fn save(s: &Settings) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// The settings from `secrets.yml` at build time, as a JSON object with only the keys in the
-/// file; empty when the build had no `secrets.yml`. See `build.rs`.
-const PROVISION: &str = include_str!(concat!(env!("OUT_DIR"), "/provision.json"));
-
-/// True when this build holds settings from `secrets.yml`.
-pub fn provisioned_build() -> bool {
-    !PROVISION.is_empty()
-}
-
-/// Applies the `secrets.yml` settings of this build once: at the first boot of a build with
-/// new values. A hash in NVS (`prov_hash`) records the applied values, so later changes over
-/// BLE stay until a build with other values is flashed. Call `calibration::init` first.
-pub fn provision() {
-    if PROVISION.is_empty() {
-        return;
+/// Handles the settings commands of the serial console (`serial_ota::set_app_handler`):
+/// - `SETTINGS` -> `#SETTINGS <json>` (passwords masked)
+/// - `SET <json object>` -> `#SET OK <json>` or `#SET ERR <text>`: the same merge and rules as
+///   a BLE write.
+pub fn serial_command(line: &str) -> Option<String> {
+    let (cmd, rest) = line.split_once(' ').unwrap_or((line, ""));
+    let public = || serde_json::to_string(&current().public()).unwrap_or_default();
+    match cmd {
+        "SETTINGS" => Some(format!("#SETTINGS {}", public())),
+        "SET" => Some(
+            match serde_json::from_str(rest).map_err(|e| e.to_string()).and_then(|p| current().merged(&p)).and_then(store) {
+                Ok(()) => {
+                    log::info!("serial: settings stored");
+                    format!("#SET OK {}", public())
+                }
+                Err(e) => format!("#SET ERR {e}"),
+            },
+        ),
+        _ => None,
     }
-    // FNV-1a, 32 bit: enough to see that the values changed.
-    let hash = PROVISION.bytes().fold(0x811c_9dc5u32, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193));
-    if read_u32(c"prov_hash") == Some(hash) {
-        return;
-    }
-    let result = serde_json::from_str(PROVISION)
-        .map_err(|e| e.to_string())
-        .and_then(|patch| current().merged(&patch))
-        .and_then(store)
-        .and_then(|()| write_u32(c"prov_hash", hash).map_err(|e| format!("NVS write failed: {e}")));
-    match result {
-        // Keys only: the values can be secret.
-        Ok(()) => log::info!("settings: applied secrets.yml from the build"),
-        Err(e) => log::error!("settings: secrets.yml from the build not applied: {e}"),
-    }
-}
-
-fn read_u32(key: &std::ffi::CStr) -> Option<u32> {
-    let mut handle: sys::nvs_handle_t = 0;
-    let mut value = 0u32;
-    unsafe {
-        if sys::nvs_open(c"jailbrewed".as_ptr(), sys::nvs_open_mode_t_NVS_READONLY, &mut handle) != sys::ESP_OK {
-            return None;
-        }
-        let r = sys::nvs_get_u32(handle, key.as_ptr(), &mut value);
-        sys::nvs_close(handle);
-        (r == sys::ESP_OK).then_some(value)
-    }
-}
-
-fn write_u32(key: &std::ffi::CStr, value: u32) -> anyhow::Result<()> {
-    let mut handle: sys::nvs_handle_t = 0;
-    unsafe {
-        sys::esp!(sys::nvs_open(c"jailbrewed".as_ptr(), sys::nvs_open_mode_t_NVS_READWRITE, &mut handle))?;
-        let r = sys::esp!(sys::nvs_set_u32(handle, key.as_ptr(), value)).and_then(|_| sys::esp!(sys::nvs_commit(handle)));
-        sys::nvs_close(handle);
-        r?;
-    }
-    Ok(())
 }

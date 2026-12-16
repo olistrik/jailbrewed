@@ -18,7 +18,7 @@ service such as Grainfather.
 - Prior art that already works with our broadcasts: [RaptHooker](https://github.com/roguecode/BrewHooker)
   runs in Docker on a host without Bluetooth and takes ESP32 relays (ESPHome) near the
   fermenter, with webhooks to Grainfather. Try it before we write our own gateway.
-- If we write our own: firmware in this repo, in Rust, with the same `secrets.yml` method as the Pill.
+- If we write our own: firmware in this repo, in Rust, set up over serial or BLE as the Pill (ADR 0005).
 - Open: settings for a BLE-only Pill go over GATT, so the gateway must be bonded to the
   Pill (ADR 0004). BLE broadcasts are not authenticated: anyone in range can send readings.
 

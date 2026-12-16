@@ -56,11 +56,8 @@ and BLE together is not measured yet.
 
 ## Notes for the design
 
-* The BLE settings already set the Wi-Fi credentials and the report URL (bonded writes, ADR
-  0004). The portal adds setup from any phone without an app. iOS has no Web Bluetooth, so for
-  iPhone users the portal is the only setup without an app.
-* The portal is an open access point. The firmware runs it only in the pairing window and only
-  when no Wi-Fi report is configured.
+* The captive portal was built, tested and then removed: see ADR 0005. Its sizes above stay
+  for the record. Settings come over BLE or serial.
 * The report uses the iSpindel JSON format (`name`, `ID`, `angle`, `temperature`,
   `temp_units`, `battery` in V, `gravity`, `interval`), which Brewfather, Home Assistant,
   BrewSpy and others accept.

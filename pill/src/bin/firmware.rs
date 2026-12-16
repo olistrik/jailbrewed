@@ -52,6 +52,11 @@ static mut USB_AT_SLEEP: bool = false;
 #[link_section = ".rtc.data"]
 static mut LAST_WIFI_WAKE: u64 = 0;
 
+/// The result of the Wi-Fi report of this wake, for the BLE status: so a user who sets up
+/// Wi-Fi with a CLI sees if it works (a plug-in sends a report at once).
+#[cfg(feature = "wifi")]
+static WIFI_RESULT: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
 /// System time in seconds: counts in deep sleep, starts at 0 at power-on.
 #[cfg(feature = "wifi")]
 fn system_s() -> u64 {
@@ -149,6 +154,12 @@ fn report(r: &Reading, cal: &Calibration, ble_on: bool) {
             "bonds": if ble_on { ble::bond_count() } else { 0 },
             "xyz_mg": [x, y, z],
         });
+        #[cfg(feature = "wifi")]
+        let status = {
+            let mut status = status;
+            status["wifi"] = WIFI_RESULT.lock().unwrap().clone().into();
+            status
+        };
         ble::set_status(&status.to_string());
         let m = Metrics {
             temperature_c: r.temperature_c.unwrap_or(0.0),
@@ -191,9 +202,6 @@ fn main() -> anyhow::Result<()> {
         p.write_volatile(p.read_volatile() + 1);
         p.read_volatile()
     };
-    if settings::provisioned_build() {
-        log::info!("this build holds settings from secrets.yml: do not share the image");
-    }
     log::info!("build {BUILD_ID}, slot {}, boot {boot}, wake: {}", serial_ota::running_slot(), wake_reason());
 
     let p = Peripherals::take()?;
@@ -229,6 +237,7 @@ fn main() -> anyhow::Result<()> {
             if let Err(e) = calibration::migrate() {
                 log::error!("calibration copy failed ({e}): reading the stock data");
             }
+            serial_ota::set_app_handler(settings::serial_command);
             true
         }
         Err(e) => {
@@ -273,7 +282,6 @@ fn main() -> anyhow::Result<()> {
         usb_last = usb;
     };
     if nvs_ok {
-        settings::provision();
         log::info!("settings: {:?}", settings::current().public());
         ble::start_server();
     }
@@ -289,41 +297,26 @@ fn main() -> anyhow::Result<()> {
         let sysloop = esp_idf_svc::eventloop::EspSystemEventLoop::take()?;
         let s = settings::current();
         // A boot in the pairing window follows a plug-in: the user is there. Then a report is
-        // sent at once, to test the settings, and the portal opens if they do not work.
+        // sent at once, to test the settings.
         let window = nvs_ok && ble::pairing_open();
-        let mut report_ok = false;
         if nvs_ok && s.wifi_report() && !window && !wifi_due(wake_s, s.wifi_interval_s) {
             log::info!("Wi-Fi report not due: interval {} s", s.wifi_interval_s);
         } else if nvs_ok && s.wifi_report() {
             unsafe { std::ptr::addr_of_mut!(LAST_WIFI_WAKE).write(wake_s + 1) };
             let body = LAST_REPORT.lock().unwrap().clone();
-            match jailbrewed_pill::wifi::report(modem, sysloop.clone(), &s, &body) {
+            match jailbrewed_pill::wifi::report(modem, sysloop, &s, &body) {
                 Ok(t) => {
                     log::info!("Wi-Fi report sent, {} ms", t.as_millis());
-                    report_ok = true;
+                    *WIFI_RESULT.lock().unwrap() = format!("sent in {} ms", t.as_millis());
                 }
-                Err(e) => log::warn!("Wi-Fi report failed: {e}"),
+                Err(e) => {
+                    log::warn!("Wi-Fi report failed: {e}");
+                    *WIFI_RESULT.lock().unwrap() = format!("failed: {e}");
+                }
             }
         } else {
             drop(modem);
         }
-        // The portal is open to anyone in range: only in the pairing window (ADR 0004), and
-        // only when Wi-Fi reports are not set up or do not work.
-        #[cfg(feature = "portal")]
-        if window && !report_ok {
-            // The report (if any) has ended and dropped its modem instance.
-            let modem = unsafe { esp_idf_svc::hal::modem::Modem::steal() };
-            match jailbrewed_pill::portal::run(modem, sysloop) {
-                Ok(true) => {
-                    log::info!("portal: Wi-Fi reports configured, restarting");
-                    unsafe { sys::esp_restart() };
-                }
-                Ok(false) => {}
-                Err(e) => log::error!("portal: {e}"),
-            }
-        }
-        #[cfg(not(feature = "portal"))]
-        let _ = (window, report_ok, sysloop);
     }
 
     // Serial window. Then stay awake while USB power is connected (the battery does not

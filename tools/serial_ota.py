@@ -10,17 +10,22 @@ Usage:
   serial_ota.py [--port /dev/ttyUSB0] reboot
   serial_ota.py [--port /dev/ttyUSB0] flash pill/target/firmware.bin
   serial_ota.py [--port /dev/ttyUSB0] monitor [seconds]
+  serial_ota.py [--port /dev/ttyUSB0] settings
+  serial_ota.py [--port /dev/ttyUSB0] set [key=value ...] [--file tools/config.yml]
 
 The port is opened with DTR and RTS off, so the adapter does not touch EN or IO0.
 Needs pyserial (nix-shell -p python3Packages.pyserial).
 """
 import argparse
+import json
 import struct
 import sys
 import time
 import zlib
 
 import serial
+
+import jb_config
 
 CHUNK = 4096
 
@@ -126,6 +131,22 @@ def monitor(s, seconds):
             print(f"{time.time() - t0:7.2f}  {raw.decode(errors='replace').rstrip(chr(13) + chr(10))}")
 
 
+def settings_command(s, line, prefix):
+    """Sends a settings command (the Pill is woken first) and prints the JSON answer."""
+    if not ping(s, 60):
+        sys.exit(1)
+    s.write(line.encode() + b"\n")
+    r = wait_reply(s, [prefix], 5)
+    if not r:
+        sys.exit("no answer")
+    if r.startswith("#SET ERR "):
+        sys.exit("refused: " + r[len("#SET ERR "):])
+    for p in ("#SET OK ", "#SETTINGS "):
+        if r.startswith(p):
+            r = r[len(p):]
+    print(json.dumps(json.loads(r), indent=2))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", default="/dev/ttyUSB0")
@@ -138,7 +159,13 @@ def main():
     f.add_argument("image")
     m = sub.add_parser("monitor")
     m.add_argument("seconds", nargs="?", type=float, default=30)
+    sub.add_parser("settings")
+    st = sub.add_parser("set", help="key=value ... and/or --file config.yml")
+    st.add_argument("values", nargs="*")
+    st.add_argument("--file", "-f")
     a = ap.parse_args()
+    if a.cmd == "set":
+        patch = jb_config.patch(a.file, a.values)
 
     s = open_port(a.port)
     if a.cmd == "ping":
@@ -153,6 +180,10 @@ def main():
         flash(s, a.image)
     elif a.cmd == "monitor":
         monitor(s, a.seconds)
+    elif a.cmd == "settings":
+        settings_command(s, "SETTINGS", "#SETTINGS ")
+    elif a.cmd == "set":
+        settings_command(s, "SET " + json.dumps(patch, separators=(",", ":")), "#SET ")
 
 
 if __name__ == "__main__":

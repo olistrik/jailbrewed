@@ -1,0 +1,15 @@
+# Settings for the Pill. Copy this file to config.yml (git ignores it) and remove the lines
+# you do not need. Every key is optional. Then write it to the Pill:
+#
+#   python3 tools/jb_ble.py set --file tools/config.yml       (Bluetooth, after `pair`)
+#   python3 tools/serial_ota.py set --file tools/config.yml   (serial adapter)
+#
+# The file holds your Wi-Fi password: do not publish or share it.
+# Put text in quotes: YAML reads 12345678 as a number.
+
+wifi_ssid: "my network"
+wifi_pass: "my password"
+push_url: "http://192.168.1.10:8080/pill"
+# wifi_interval_s: 900   # at least 900
+# sleep_s: 300
+# name: "jailbrewed Pill"

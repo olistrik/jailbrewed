@@ -1,4 +1,4 @@
-//! The settings model, without ESP-IDF code: `build.rs` also uses it, to check `secrets.yml`.
+//! The settings model, without ESP-IDF code.
 
 use serde::{Deserialize, Serialize};
 
@@ -20,14 +20,11 @@ pub struct Settings {
     /// only when this time has passed since the wake that sent the last one: the Pill still
     /// wakes and broadcasts over BLE every `sleep_s`.
     pub wifi_interval_s: u32,
-    /// WPA2 password of the setup access point (`portal` feature), 8..=63 characters. Reads
-    /// show [`PASSWORD_MASK`] instead.
-    pub portal_pass: String,
 }
 
 /// The fields that hold a password: reads show [`PASSWORD_MASK`] instead, and a write of the
 /// mask keeps the stored password.
-pub const SECRET_FIELDS: [&str; 2] = ["wifi_pass", "portal_pass"];
+pub const SECRET_FIELDS: [&str; 1] = ["wifi_pass"];
 
 /// What a settings read shows for a password that is set. A write of this value keeps the
 /// stored password.
@@ -36,9 +33,6 @@ pub const PASSWORD_MASK: &str = "********";
 /// The least `wifi_interval_s`. Grainfather, Brewfather and the RAPT data streams accept at
 /// most one reading every 15 minutes, and Wi-Fi is the largest cost to the battery.
 pub const MIN_WIFI_INTERVAL_S: u32 = 900;
-
-/// The default `portal_pass`. It is public: it stops accidental joins, not an attacker.
-pub const DEFAULT_PORTAL_PASS: &str = "jailbrewed";
 
 impl Default for Settings {
     fn default() -> Self {
@@ -49,7 +43,6 @@ impl Default for Settings {
             wifi_pass: String::new(),
             push_url: String::new(),
             wifi_interval_s: MIN_WIFI_INTERVAL_S,
-            portal_pass: DEFAULT_PORTAL_PASS.into(),
         }
     }
 }
@@ -73,9 +66,6 @@ impl Settings {
         if !self.push_url.is_empty() && (self.push_url.len() > 200 || !schemes.iter().any(|p| self.push_url.starts_with(p))) {
             return Err("push_url must be empty or an http(s):// or mqtt(s):// URL of at most 200 bytes".into());
         }
-        if !(8..=63).contains(&self.portal_pass.len()) || !self.portal_pass.is_ascii() {
-            return Err("portal_pass must be 8..=63 ASCII characters".into());
-        }
         if !(MIN_WIFI_INTERVAL_S..=86_400).contains(&self.wifi_interval_s) {
             return Err(format!("wifi_interval_s must be {MIN_WIFI_INTERVAL_S}..=86400"));
         }
@@ -85,7 +75,7 @@ impl Settings {
     /// The settings as a read shows them: the password masked.
     pub fn public(&self) -> Settings {
         let mut s = self.clone();
-        for p in [&mut s.wifi_pass, &mut s.portal_pass] {
+        for p in [&mut s.wifi_pass] {
             if !p.is_empty() {
                 *p = PASSWORD_MASK.into();
             }

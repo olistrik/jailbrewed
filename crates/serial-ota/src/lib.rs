@@ -13,6 +13,8 @@
 //! - `STAY` -> `#STAY`; `SLEEP` -> `#SLEEP`. Any command keeps the Pill awake; `SLEEP`
 //!   lets it go back to deep sleep.
 //! - `REBOOT` -> `#REBOOT`, then a restart
+//! - Any other command goes to the app handler (see [`set_app_handler`]), if one is set. Its
+//!   answer is sent as one line. Lines can be up to 1024 bytes.
 //! - `OTA <size> <crc32 hex>` -> erases `size` bytes of the other OTA slot, then
 //!   `#OTA READY <max chunk>`. Then, for each chunk, the host sends
 //!   `<len: u32 LE> <len bytes> <crc32 of the bytes: u32 LE>` and waits for the answer:
@@ -44,6 +46,20 @@ pub static UPDATE_ACTIVE: AtomicBool = AtomicBool::new(false);
 pub static STAY_AWAKE: AtomicBool = AtomicBool::new(false);
 
 static BUILD_ID: OnceLock<&'static str> = OnceLock::new();
+
+/// Handles a command line that this crate does not know. Returns the answer line (start it
+/// with `#`), or None for a command that the app does not know either.
+pub type AppHandler = fn(&str) -> Option<String>;
+static APP_HANDLER: OnceLock<AppHandler> = OnceLock::new();
+
+/// Sets the handler for app commands, such as settings. Serial access needs the device
+/// opened, so the handler can trust the caller as much as a firmware update.
+pub fn set_app_handler(handler: AppHandler) {
+    let _ = APP_HANDLER.set(handler);
+}
+
+/// Longest command line.
+const MAX_LINE: usize = 1024;
 
 /// Largest chunk the host may send. The UART RX buffer holds one chunk and its header.
 const MAX_CHUNK: usize = 4096;
@@ -123,7 +139,7 @@ fn read_line(uart: &UartDriver, timeout_ms: u64) -> Option<String> {
             Ok(1) => match b[0] {
                 b'\n' => return String::from_utf8(line).ok(),
                 b'\r' => {}
-                c if line.len() < 128 => line.push(c),
+                c if line.len() < MAX_LINE => line.push(c),
                 _ => return None,
             },
             _ => return None,
@@ -192,7 +208,12 @@ fn listen(uart: &UartDriver) {
                 }
                 UPDATE_ACTIVE.store(false, Ordering::Relaxed);
             }
-            _ => {}
+            _ => {
+                if let Some(answer) = APP_HANDLER.get().and_then(|h| h(&line)) {
+                    STAY_AWAKE.store(true, Ordering::Relaxed);
+                    reply(&answer);
+                }
+            }
         }
     }
 }

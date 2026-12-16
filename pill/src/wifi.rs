@@ -25,10 +25,16 @@ pub fn report(modem: Modem<'static>, sysloop: EspSystemEventLoop, s: &Settings, 
         ..Default::default()
     }))?;
     wifi.start()?;
-    let result = wifi.connect().and_then(|_| wifi.wait_netif_up()).map_err(anyhow::Error::from).and_then(|_| {
-        log::info!("Wi-Fi: up after {} ms", t0.elapsed().as_millis());
-        send(&s.push_url, body)
-    });
+    // The build has no ESP-IDF error names (size), so name the step and give the code.
+    let step = |what: &'static str| move |e: esp_idf_svc::sys::EspError| anyhow!("{what} (ESP error {})", e.code());
+    let result = wifi
+        .connect()
+        .map_err(step("Wi-Fi connect failed: network not found or wrong password"))
+        .and_then(|_| wifi.wait_netif_up().map_err(step("no IP address from the network")))
+        .and_then(|_| {
+            log::info!("Wi-Fi: up after {} ms", t0.elapsed().as_millis());
+            send(&s.push_url, body)
+        });
     let _ = wifi.stop();
     result.map(|_| t0.elapsed())
 }
@@ -65,9 +71,10 @@ fn http_post(url: &str, body: &str) -> anyhow::Result<()> {
         ..Default::default()
     })?;
     let len = body.len().to_string();
-    c.initiate_request(Method::Post, url, &[("Content-Type", "application/json"), ("Content-Length", &len)])?;
-    c.write_all(body.as_bytes())?;
-    c.initiate_response()?;
+    let send_err = |e: esp_idf_svc::sys::EspError| anyhow!("HTTP request failed: server not reachable? (ESP error {})", e.code());
+    c.initiate_request(Method::Post, url, &[("Content-Type", "application/json"), ("Content-Length", &len)]).map_err(send_err)?;
+    c.write_all(body.as_bytes()).map_err(|e| anyhow!("HTTP write failed ({e:?})"))?;
+    c.initiate_response().map_err(send_err)?;
     let status = c.status();
     ensure!((200..300).contains(&status), "HTTP status {status}");
     log::info!("Wi-Fi: HTTP POST done, status {status}");

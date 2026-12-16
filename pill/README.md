@@ -51,20 +51,6 @@ about 8 GB. The output is `target/firmware.bin` and `target/probe.bin`.
 
 `build.sh` has workarounds for NixOS. On other systems it runs `cargo build --release`.
 
-### Settings in the build (`secrets.yml`)
-
-To set up the Pill without Bluetooth or the portal, put settings in the build:
-
-1. Copy `secrets.example.yml` to `secrets.yml`. Git ignores `secrets.yml`.
-2. Write the settings that you need. Every key is optional. Put strings in quotes.
-3. Run `./build.sh` and flash the image. `JB_SECRETS=path/to/file.yml` uses another file.
-
-The build checks the file against the settings rules. Errors show the key, never the value.
-The first boot of a build with new values stores them in NVS. Changes over Bluetooth after
-that stay until you flash a build with other values.
-
-**The image then holds the values as plain text. Do not share or publish it.**
-
 ## First install
 
 All `esptool` commands below need download mode. Set it again before each command.
@@ -104,7 +90,34 @@ python3 ../tools/serial_ota.py flash target/firmware.bin
 ```
 
 While the firmware sleeps, the tool repeats `PING` until the Pill wakes (at most 20 s).
-Other commands: `ping`, `sleep` (lets the Pill sleep again), `reboot`, `monitor [seconds]`.
+Other commands: `ping`, `sleep` (lets the Pill sleep again), `reboot`, `monitor [seconds]`,
+`settings` and `set` (see [Settings](#settings)).
+
+## Settings
+
+Change the settings over Bluetooth (`jb_ble.py`, bonded) or over the serial port
+(`serial_ota.py`, which needs the Pill open, as a firmware install does). Both use the same
+rules ([ADR 0005](../docs/decisions/0005-one-settings-path-ble-and-serial-no-portal.md)).
+For many settings at once, use a file:
+
+```sh
+cp ../tools/config.example.yml ../tools/config.yml   # git ignores config.yml
+python3 ../tools/jb_ble.py set --file ../tools/config.yml
+python3 ../tools/serial_ota.py set --file ../tools/config.yml
+python3 ../tools/serial_ota.py set sleep_s=900       # key=value also works
+```
+
+YAML files need PyYAML; a `.json` file works without it. `config.yml` holds your Wi-Fi
+password: do not publish or share it. Errors name the key, never the value.
+
+| Setting | Values | Default |
+|---|---|---|
+| `sleep_s` | 10 to 86400: seconds between wakes | 20 |
+| `name` | 1 to 29 ASCII characters: the BLE name | `jailbrewed Pill` |
+| `wifi_ssid` | Wi-Fi network (2.4 GHz); empty: no Wi-Fi | empty |
+| `wifi_pass` | empty, or 8 to 63 characters; reads show `********` | empty |
+| `push_url` | `http://`, `https://`, `mqtt://` or `mqtts://` URL (MQTT: the path is the topic) | empty |
+| `wifi_interval_s` | 900 to 86400: least time between Wi-Fi reports | 900 |
 
 ## Bluetooth
 
@@ -125,7 +138,7 @@ python3 ../tools/jb_ble.py set sleep_s=900
 python3 ../tools/jb_ble.py sleep
 ```
 
-Settings: `sleep_s` (10 to 86400, the time between wakes) and `name` (the BLE name).
+Settings: see [Settings](#settings).
 
 **Security ([ADR 0004](../docs/decisions/0004-ble-security-bonding-with-physical-pairing-window.md)).**
 Reads and broadcasts are open. Every write (settings, commands, updates) needs a bonded
@@ -141,21 +154,15 @@ Firmware updates and `erase_stock_secrets` also need USB power. On battery a BLE
 keeps the Pill awake for 60 s at most; with USB power the Pill stays awake, so it is always
 connectable.
 
-Wi-Fi reports (experimental: an HTTP report and the portal are tested on one Pill and an
-Android phone; HTTPS, MQTT and the 15-minute interval on battery are not tested yet): build with
-`FEATURES="wifi https mqtt portal" ./build.sh`. Settings `wifi_ssid`, `wifi_pass` (reads show
-`********`) and `push_url` (`http://`, `https://`, `mqtt://` or `mqtts://`; for MQTT the path is
-the topic). A wake sends one report in the iSpindel JSON format when `wifi_interval_s` (at
-least 900 s, the default) has passed since the last report. Wakes between reports only
-broadcast over BLE. Grainfather and Brewfather take at most one reading each 15 minutes. With `portal`, the
-Pill also opens an access point `jailbrewed-setup` with a setup page. It starts only at a
-boot in the pairing window: disconnect USB, wait 30 s and connect USB again. If Wi-Fi reports
-are set up, that boot first sends a report at once (not after `wifi_interval_s`), to test the
-settings; the portal opens only when no report is set up or that report fails. The password is `jailbrewed` (setting `portal_pass`; reads show
-`********`). This default is public: change it if other people are in range. The phone shows
-the page by itself; else open `http://192.168.4.1/`. The access point stays open for 5
-minutes, and while a phone is connected up to 15 minutes. After a save that sets up Wi-Fi
-reports, the Pill restarts and sends its first report. Sizes: [docs/wifi-size.md](../docs/wifi-size.md).
+Wi-Fi reports (experimental: an HTTP report is tested on one Pill; HTTPS, MQTT and the
+15-minute interval on battery are not tested yet): build with
+`FEATURES="wifi https mqtt" ./build.sh`, then set `wifi_ssid`, `wifi_pass` and `push_url`. A
+wake sends one report in the iSpindel JSON format when `wifi_interval_s` has passed since the
+last report. Wakes between reports only broadcast over BLE. Grainfather and Brewfather take at
+most one reading each 15 minutes. A plug-in of USB power sends a report at once, to test the
+settings: the `wifi` field of `status` then shows the result, for example
+`failed: HTTP request failed: server not reachable? (ESP error 28674)`.
+Sizes: [docs/wifi-size.md](../docs/wifi-size.md).
 
 Firmware update over Bluetooth (about 25 s for a 940 KB image on Linux):
 

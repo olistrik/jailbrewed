@@ -29,6 +29,7 @@ import sys
 import time
 import zlib
 
+import jb_config
 from bleak import BleakClient, BleakScanner
 from bleak.exc import BleakError
 
@@ -226,14 +227,7 @@ async def command(c, args):
     elif args.cmd == "settings":
         print(json.dumps(json.loads(await c.read_gatt_char(SETTINGS)), indent=2))
     elif args.cmd == "set":
-        patch = {}
-        for kv in args.values:
-            k, _, v = kv.partition("=")
-            try:
-                patch[k] = json.loads(v)
-            except json.JSONDecodeError:
-                patch[k] = v
-        await write(c, SETTINGS, json.dumps(patch).encode())
+        await write(c, SETTINGS, json.dumps(args.patch).encode())
         print(json.dumps(json.loads(await c.read_gatt_char(SETTINGS)), indent=2))
     elif args.cmd == "unpair":
         await c.unpair()
@@ -322,13 +316,17 @@ def main():
     p.add_argument("seconds", nargs="?", type=float, default=10)
     for name in ("status", "settings", "pair", "unpair", "sleep", "stay", "reboot", "forget_other_bonds", "erase_stock_secrets"):
         sub.add_parser(name)
-    p = sub.add_parser("set")
-    p.add_argument("values", nargs="+")
+    p = sub.add_parser("set", help="key=value ... and/or --file config.yml")
+    p.add_argument("values", nargs="*")
+    p.add_argument("--file", "-f")
     p = sub.add_parser("ota")
     p.add_argument("image")
     p = sub.add_parser("watch")
     p.add_argument("seconds", nargs="?", type=float, default=30)
     args = ap.parse_args()
+    if args.cmd == "set":
+        # Read the file before the connection: its errors come first.
+        args.patch = jb_config.patch(args.file, args.values)
     asyncio.run(scan(args.seconds) if args.cmd == "scan" else run(args))
 
 
