@@ -8,7 +8,7 @@ pub mod gravity;
 pub mod lis3dh;
 pub mod rapt;
 pub mod settings;
-pub mod stock_nvs;
+pub mod calibration;
 pub mod tmp1075;
 
 /// Version and build time (Unix seconds). `PING` returns it, so the host can tell which

@@ -6,7 +6,7 @@ Usage:
   jb_ble.py [--name N | --address A] status
   jb_ble.py [--name N | --address A] settings
   jb_ble.py [--name N | --address A] set key=value [key=value ...]
-  jb_ble.py [--name N | --address A] sleep | stay | reboot
+  jb_ble.py [--name N | --address A] sleep | stay | reboot | erase_stock_secrets
   jb_ble.py [--name N | --address A] watch [seconds]   status notifications
   jb_ble.py [--name N | --address A] ota <image.bin>    firmware update (needs USB power)
 
@@ -124,7 +124,7 @@ async def command(c, args):
         except BleakError as e:
             sys.exit(f"refused: {att_error(e)}")
         print(json.dumps(json.loads(await c.read_gatt_char(SETTINGS)), indent=2))
-    elif args.cmd in ("sleep", "stay", "reboot"):
+    elif args.cmd in ("sleep", "stay", "reboot", "erase_stock_secrets"):
         try:
             await c.write_gatt_char(COMMAND, args.cmd.encode(), response=True)
         except BleakError as e:
@@ -207,7 +207,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("scan")
     p.add_argument("seconds", nargs="?", type=float, default=10)
-    for name in ("status", "settings", "sleep", "stay", "reboot"):
+    for name in ("status", "settings", "sleep", "stay", "reboot", "erase_stock_secrets"):
         sub.add_parser(name)
     p = sub.add_parser("set")
     p.add_argument("values", nargs="+")

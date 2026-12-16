@@ -36,7 +36,7 @@ impl Settings {
 
 static CURRENT: Mutex<Option<Settings>> = Mutex::new(None);
 
-/// The current settings. Loaded from NVS at the first call (call `stock_nvs::init` first);
+/// The current settings. Loaded from NVS at the first call (call `calibration::init` first);
 /// defaults if NVS has none or they are not valid.
 pub fn current() -> Settings {
     let mut cur = CURRENT.lock().unwrap();

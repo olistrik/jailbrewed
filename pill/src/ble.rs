@@ -6,7 +6,7 @@
 //! |---|---|---|---|
 //! | status | `0101` | read, notify | the last reading, build and slot, updated every second while connected |
 //! | settings | `0102` | read, write | `Settings`; a write replaces all fields that it names |
-//! | command | `0103` | write | `"stay"`, `"sleep"` or `"reboot"` |
+//! | command | `0103` | write | `"stay"`, `"sleep"`, `"reboot"` or `"erase_stock_secrets"` |
 //! | ota_ctrl | `0201` | write, notify | firmware update control, text (see below) |
 //! | ota_data | `0202` | write without response | `<offset: u32 LE><bytes>` |
 //!
@@ -161,7 +161,7 @@ fn usb_power() -> bool {
     unsafe { sys::gpio_get_level(board::CHARGER) == 0 }
 }
 
-/// Creates the GATT service. Call once, before `advertise`, after `stock_nvs::init`
+/// Creates the GATT service. Call once, before `advertise`, after `calibration::init`
 /// (`BLEDevice` erases NVS on some init errors).
 pub fn start_server() {
     let device = BLEDevice::take();
@@ -228,6 +228,16 @@ pub fn start_server() {
         b"sleep" => {
             log::info!("BLE: sleep requested");
             SLEEP_REQUEST.store(true, Ordering::Relaxed);
+        }
+        b"erase_stock_secrets" => {
+            if !usb_power() {
+                args.reject_with_error_code(ERR_USB_POWER_REQUIRED);
+                return;
+            }
+            if let Err(e) = crate::calibration::erase_stock_secrets() {
+                log::error!("BLE: erase_stock_secrets failed: {e}");
+                args.reject_with_error_code(ERR_BAD_SETTINGS);
+            }
         }
         b"reboot" => {
             log::info!("BLE: reboot");

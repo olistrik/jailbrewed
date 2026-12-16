@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: "superseded by ADR-0004"
 date: 2026-12-16
 decision-makers: olistrik
 ---

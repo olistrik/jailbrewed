@@ -15,6 +15,7 @@
 //! path runs, or the next reset starts the previous app again.
 
 use std::sync::atomic::Ordering;
+use std::time::Duration;
 
 use esp_idf_svc::hal::delay::FreeRtos;
 use esp_idf_svc::hal::gpio::{Input, Output, PinDriver, Pull};
@@ -25,13 +26,15 @@ use esp_idf_svc::sys;
 
 use jailbrewed_pill::rapt::Metrics;
 use jailbrewed_pill::gravity::{self, Expr};
-use jailbrewed_pill::{battery, ble, board, lis3dh, program_id, retry, settings, stock_nvs, tmp1075, BUILD_ID};
+use jailbrewed_pill::{battery, ble, board, lis3dh, program_id, retry, settings, calibration, tmp1075, BUILD_ID};
 use serial_ota::{STAY_AWAKE, UPDATE_ACTIVE};
 
 /// Time after each wake in which a serial command or a BLE connection keeps the Pill awake.
 const WINDOW_MS: u32 = 3000;
 /// ADC2 settles within one LIS3DH sample (40 ms at 25 Hz) after the divider turns on.
 /// Wait for two samples.
+/// The longest time a BLE connection keeps the Pill awake on battery, at each wake.
+const BLE_AWAKE_MAX_MS: u64 = 60_000;
 const DIVIDER_SETTLE_MS: u32 = 80;
 /// Acceleration samples averaged for the tilt (40 ms each).
 const TILT_SAMPLES: usize = 10;
@@ -166,19 +169,24 @@ fn main() -> anyhow::Result<()> {
     FreeRtos::delay_ms(DIVIDER_SETTLE_MS);
 
     // NVS holds the stock calibration. BLE starts only if NVS opens without an erase.
-    let nvs_ok = match stock_nvs::init() {
-        Ok(()) => true,
+    let nvs_ok = match calibration::init() {
+        Ok(()) => {
+            if let Err(e) = calibration::migrate() {
+                log::error!("calibration copy failed ({e}): reading the stock data");
+            }
+            true
+        }
         Err(e) => {
             log::error!("NVS init failed ({e}): BLE stays off, so that NVS is not erased");
             false
         }
     };
     let cal = Calibration {
-        adc_cal: nvs_ok.then(stock_nvs::adc_cal).flatten().unwrap_or_else(|| {
+        adc_cal: nvs_ok.then(calibration::adc_cal).flatten().unwrap_or_else(|| {
             log::warn!("no valid adc_cal in NVS, using {}", battery::DEFAULT_ADC_CAL);
             battery::DEFAULT_ADC_CAL
         }),
-        gravity: match nvs_ok.then(stock_nvs::gravity_expr).flatten() {
+        gravity: match nvs_ok.then(calibration::gravity_expr).flatten() {
             None => {
                 log::warn!("no gravity formula in NVS: gravity is not reported");
                 None
@@ -208,13 +216,29 @@ fn main() -> anyhow::Result<()> {
         FreeRtos::delay_ms(100);
         waited += 100;
     }
+    // On battery a BLE connection keeps the Pill awake for BLE_AWAKE_MAX_MS at most, so that
+    // repeated connections cannot drain the battery. A serial `STAY` has no limit (it needs
+    // physical access).
     let mut usb_logged = false;
-    while charger.is_low() || STAY_AWAKE.load(Ordering::Relaxed) || UPDATE_ACTIVE.load(Ordering::Relaxed) || ble::connected() {
+    let mut ble_limit_logged = false;
+    let start = std::time::Instant::now();
+    let ble_keeps_awake = |usb: bool| {
+        ble::connected() && (usb || start.elapsed() < Duration::from_millis(BLE_AWAKE_MAX_MS))
+    };
+    while charger.is_low()
+        || STAY_AWAKE.load(Ordering::Relaxed)
+        || UPDATE_ACTIVE.load(Ordering::Relaxed)
+        || ble_keeps_awake(charger.is_low())
+    {
         if charger.is_low() && !usb_logged {
             log::info!("USB power: staying awake until it is disconnected or `sleep`");
             usb_logged = true;
         }
         FreeRtos::delay_ms(1000);
+        if ble::connected() && !charger.is_low() && !ble_keeps_awake(false) && !ble_limit_logged {
+            log::warn!("BLE: connection limit on battery reached");
+            ble_limit_logged = true;
+        }
         if ble::take_sleep_request() {
             STAY_AWAKE.store(false, Ordering::Relaxed);
             break;
