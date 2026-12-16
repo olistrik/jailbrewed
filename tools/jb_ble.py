@@ -171,7 +171,48 @@ async def write(c, uuid, data, timeout=20):
         sys.exit(f"refused: {att_error(e)}")
 
 
+async def bonded(c):
+    """True if a bonded write works: `stay` changes nothing on the Pill."""
+    try:
+        await asyncio.wait_for(c.write_gatt_char(COMMAND, b"stay", response=True), 10)
+        return True
+    except (BleakError, TimeoutError):
+        return False
+
+
+async def pair(args):
+    """Pairs. A pairing on this computer that the Pill does not accept (made outside the
+    window, or forgotten by the Pill) is removed first: BlueZ skips pairing while it has one."""
+    c = await connect(args)
+    try:
+        status = json.loads(await c.read_gatt_char(STATUS))
+        if await bonded(c):
+            print(f"already bonded; the Pill has {status.get('bonds')} bond(s)")
+            return
+        if not status.get("pairing"):
+            sys.exit("the pairing window is closed: connect USB power to the Pill to open it, then run `pair` again")
+        print("removing a stale pairing on this computer (if any)")
+        try:
+            await c.unpair()
+        except BleakError:
+            pass
+    finally:
+        await c.disconnect()
+    c = await connect(args)
+    try:
+        await with_agent(c.pair)
+        status = json.loads(await c.read_gatt_char(STATUS))
+        if await bonded(c):
+            print(f"paired; the Pill has {status.get('bonds')} bond(s)")
+        else:
+            sys.exit("pairing done, but the Pill did not store a bond (did the window close?)")
+    finally:
+        await c.disconnect()
+
+
 async def run(args):
+    if args.cmd == "pair":
+        return await pair(args)
     c = await connect(args)
     try:
         await command(c, args)
@@ -194,13 +235,6 @@ async def command(c, args):
                 patch[k] = v
         await write(c, SETTINGS, json.dumps(patch).encode())
         print(json.dumps(json.loads(await c.read_gatt_char(SETTINGS)), indent=2))
-    elif args.cmd == "pair":
-        status = json.loads(await c.read_gatt_char(STATUS))
-        if not status.get("pairing"):
-            print("warning: the pairing window is closed; connect USB power to the Pill to open it")
-        await with_agent(c.pair)
-        status = json.loads(await c.read_gatt_char(STATUS))
-        print(f"paired; the Pill has {status.get('bonds')} bond(s)")
     elif args.cmd == "unpair":
         await c.unpair()
         print("bond removed on this computer (the Pill keeps its copy until forget_other_bonds)")
