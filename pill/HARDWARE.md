@@ -30,7 +30,7 @@ All addresses below are in the `ota_1` image.
 | 25 | I2C SDA | I2C port 0, internal pull-up | [verified] | `i2c_config_t` in `accel_init_peripherals`, 0x400e077c |
 | 26 | I2C SCL | I2C port 0, internal pull-up, 100 kHz | [verified] | same |
 | 18 | Output | Status LED, active low | [verified] | LEDC channel with `output_invert = 1`, 0x400e7812 |
-| 23 | Input, pull-up | USB charger detect: low = charger connected | [verified] | `gpio_get_level(23)` with "USB charger connected" log, 0x400e7614 |
+| 23 | Input, pull-up | USB power detect: low = USB power connected, also after the charge is complete | [verified] | `gpio_get_level(23)` with "USB charger connected" log, 0x400e7614 |
 | 34 | Input | LIS3DH INT1, active high, deep-sleep wake | [verified] | `probe` test 2; ext1 mask, 0x400e51b8 |
 | 35 | Input (RTC) | LIS3DH INT2, active high, deep-sleep wake | [verified] | `probe` test 2; ext1 mask, 0x400e51b8 |
 | 5 | Output | Low side of the battery divider: low = divider on | [verified] effect; [inferred] circuit | `probe` test 3; `gpio_set_level(5, 0)` in `app_main`, 0x400e2129 |
@@ -93,8 +93,25 @@ The firmware does not link an ESP32 ADC driver. It reads the battery through the
   and shifts the value right by 6 (10 bit). Code at 0x400e0a50 and 0x400e0cb6 (averaging loop).
 - A higher value means a lower voltage. At start, a value above a threshold puts the Pill into
   low-battery sleep before any radio starts.
-- The battery-to-pin divider is **[unknown]**. Each Pill stores an ADC offset (`adc_cal` in NVS),
-  set at the end of a full charge ("Charging voltage endpoint detected").
+- Each Pill stores a calibration value `adc_cal` in NVS (namespace `nvs`, type u32 that holds a
+  float). It is the raw ADC2 value at the end of a full charge ("Charging voltage endpoint
+  detected"), so it marks 4.2 V. **[verified]** In the dump of the tested Pill,
+  `adc_cal = -91.884`. At the end of a charge, with USB still connected, ADC2 read -91 and -92
+  (`results/2026-12-16_charge_complete.log`).
+- At 0x400dd008 the stock firmware computes `1.4 + adc_cal * 0.00078125` (constants at
+  0x400d0f78 and 0x400d0f7c). It rejects the calibration with a "battery" error if the result is
+  not between 0.8 and 1.6. **[verified]**
+- Conversion to millivolts, as in [OpenPill](https://github.com/keredson/openpill)
+  (`src/vendor_calibration.c`):
+
+  ```
+  mV = (1.4 + (adc_cal - raw) * 0.00078125) * 3000
+  ```
+
+  0.00078125 V per LSB is 0.8 V over the 10-bit range of the LIS3DH aux ADC. The factor 3 (a
+  divider of 1/3) is **[inferred]**: it is not in the function above, but at `raw = adc_cal` the
+  pin is at 1.4 V and the battery at 4.2 V, which agrees with 1/3. One raw step is 2.34 mV of
+  battery voltage. On the tested Pill on battery only, ADC2 = -68 gives 4144 mV.
 - The debug web page shows this value as "ADC2".
 
 ### Measured with the probe [verified]
@@ -148,15 +165,10 @@ means a higher voltage. -508 is the end of the range (input at or above about 1.
 
 ## Open points
 
-- The battery divider ratio. [OpenPill](https://github.com/keredson/openpill)
-  (`src/vendor_calibration.c`) converts ADC2 to millivolts with
-  `mV = (1.4 + (adc_cal - raw) * 0.00078125) * 3000`, where `adc_cal` is the per-device value
-  that the stock firmware stores in NVS. This means a divider of 1/3. **[inferred]**, not yet
-  checked against our own `adc_cal` value or a full charge (4.2 V).
+- The divider ratio is inferred from one point (4.2 V). A second point, for example the
+  low-battery threshold of the stock firmware, can confirm the slope.
 - What connects to LIS3DH ADC1 and ADC3.
-- GPIO23 reads 0 with the USB charger connected (probe runs, Rust tests) and 1 on battery
-  only (**[verified]**, `results/2026-12-16_battery_only.log`). It is not
-  known yet if it reads 0 for "charger connected" or only for "charging". To tell these apart,
-  watch GPIO23 at the end of a full charge: the MCP73832 STAT output goes high-impedance when
-  the charge is complete.
-- The charger IC part number (GPIO23 behaves like an open-drain status output).
+- The charger IC part number. GPIO23 is not the charger status output: it stays low after the
+  charge is complete and the charge LED is off (`results/2026-12-16_charge_complete.log`), and
+  reads 1 on battery only (`results/2026-12-16_battery_only.log`). The firmware cannot tell
+  "charging" from "charge complete".
