@@ -34,6 +34,9 @@ pub fn run(modem: Modem<'static>, sysloop: EspSystemEventLoop, keep_running: imp
     wifi.wait_netif_up()?;
     let ip = wifi.wifi().ap_netif().get_ip_info()?.ip;
     log::warn!("portal: access point {AP_SSID} at {ip}");
+    if let Err(e) = set_captive_portal_uri(wifi.wifi().ap_netif(), &format!("http://{ip}/")) {
+        log::warn!("portal: DHCP captive portal option not set: {e}");
+    }
 
     let stop = Arc::new(AtomicBool::new(false));
     let dns_stop = stop.clone();
@@ -90,7 +93,31 @@ pub fn run(modem: Modem<'static>, sysloop: EspSystemEventLoop, keep_running: imp
     Ok(())
 }
 
-/// Answers every DNS query with one A record: the portal address.
+/// Puts the portal URL in the DHCP offers (option 114, RFC 8910). Android 11 and later and
+/// iOS 14 and later then open the portal without a probe.
+fn set_captive_portal_uri(netif: &esp_idf_svc::netif::EspNetif, uri: &str) -> anyhow::Result<()> {
+    use esp_idf_svc::handle::RawHandle;
+    use esp_idf_svc::sys;
+    // The DHCP server keeps the pointer: the text must live as long as the server.
+    let uri: &'static std::ffi::CStr = Box::leak(std::ffi::CString::new(uri)?.into_boxed_c_str());
+    unsafe {
+        let h = netif.handle();
+        sys::esp_netif_dhcps_stop(h); // the option can only change while the server is stopped
+        let r = sys::esp!(sys::esp_netif_dhcps_option(
+            h,
+            sys::esp_netif_dhcp_option_mode_t_ESP_NETIF_OP_SET,
+            sys::esp_netif_dhcp_option_id_t_ESP_NETIF_CAPTIVEPORTAL_URI,
+            uri.as_ptr() as *mut _,
+            uri.to_bytes().len() as u32,
+        ));
+        sys::esp!(sys::esp_netif_dhcps_start(h))?;
+        r?;
+    }
+    Ok(())
+}
+
+/// Answers every DNS query for an A record with the portal address, and other queries (such
+/// as AAAA) with no record: an A record in the answer to an AAAA query is not valid.
 fn dns_server(ip: Ipv4Addr, stop: &AtomicBool) {
     let Ok(sock) = UdpSocket::bind("0.0.0.0:53") else {
         log::error!("portal: DNS port not available");
@@ -112,12 +139,15 @@ fn dns_server(ip: Ipv4Addr, stop: &AtomicBool) {
         if q_end > n {
             continue;
         }
+        let is_a = buf[q + 1..q + 3] == [0, 1];
         let mut resp = Vec::with_capacity(q_end + 16);
         resp.extend_from_slice(&buf[..2]); // id
-        resp.extend_from_slice(&[0x81, 0x80, 0, 1, 0, 1, 0, 0, 0, 0]); // flags, counts
+        resp.extend_from_slice(&[0x81, 0x80, 0, 1, 0, is_a as u8, 0, 0, 0, 0]); // flags, counts
         resp.extend_from_slice(&buf[12..q_end]); // question
-        resp.extend_from_slice(&[0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4]); // A, IN, TTL 60
-        resp.extend_from_slice(&ip.octets());
+        if is_a {
+            resp.extend_from_slice(&[0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4]); // A, IN, TTL 60
+            resp.extend_from_slice(&ip.octets());
+        }
         let _ = sock.send_to(&resp, from);
     }
 }
