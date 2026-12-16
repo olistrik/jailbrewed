@@ -5,14 +5,23 @@
 //! | Characteristic | UUID (`6a627277-01xx-...`) | Access | Contents |
 //! |---|---|---|---|
 //! | status | `0101` | read, notify | the last reading, build and slot, updated every second while connected |
-//! | settings | `0102` | read, write | `Settings`; a write replaces all fields that it names |
-//! | command | `0103` | write | `"stay"`, `"sleep"`, `"reboot"` or `"erase_stock_secrets"` |
-//! | ota_ctrl | `0201` | write, notify | firmware update control, text (see below) |
-//! | ota_data | `0202` | write without response | `<offset: u32 LE><bytes>` |
+//! | settings | `0102` | read, write (bonded) | `Settings`; a write replaces all fields that it names |
+//! | command | `0103` | write (bonded) | `"stay"`, `"sleep"`, `"reboot"`, `"forget_other_bonds"`, `"erase_stock_secrets"` |
+//! | ota_ctrl | `0201` | write (bonded), notify | firmware update control, text (see below) |
+//! | ota_data | `0202` | write without response (bonded) | `<offset: u32 LE><bytes>` |
 //!
-//! ADR 0003: a settings write and an update need USB power. Without it a settings write and
-//! `begin` fail with ATT error 0x80 (application error), and a running update stops.
-//! Reads and the commands work without USB power.
+//! Security (ADR 0004):
+//! * Reads, notifications and broadcasts are open.
+//! * Every write needs an encrypted link (LE Secure Connections) to a bonded central. NimBLE
+//!   asks for encryption itself (ATT error 0x0F); a link that is encrypted but not bonded gets
+//!   ATT error 0x82.
+//! * New bonds are possible only in the pairing window ([`open_pairing_window`]), which a
+//!   physical action opens: USB power that was not there before. Outside the window the Pill
+//!   pairs without bonding, so the link has no rights.
+//! * An update and `erase_stock_secrets` also need USB power (ATT error 0x80); a running
+//!   update stops when USB power ends.
+//! * Recovery: connect USB power, pair the new central, then send `forget_other_bonds` from
+//!   it, in the window.
 //!
 //! Firmware update (host: `tools/jb_ble.py ota`):
 //! 1. The host subscribes to `ota_ctrl` and writes `begin <size> <crc32 hex>`. The Pill
@@ -38,10 +47,18 @@ use serial_ota::session::Session;
 use crate::rapt::{self, Metrics};
 use crate::{board, settings};
 
-/// ATT application error: "USB power required" for a settings write.
+/// ATT application error: "USB power required".
 pub const ERR_USB_POWER_REQUIRED: u8 = 0x80;
-/// ATT application error: the settings JSON is not valid.
+/// ATT application error: the value is not valid.
 pub const ERR_BAD_SETTINGS: u8 = 0x81;
+/// ATT application error: the central is not bonded (or the pairing window is closed, for
+/// `forget_other_bonds`).
+pub const ERR_NOT_BONDED: u8 = 0x82;
+
+/// How long the pairing window stays open.
+pub const PAIRING_WINDOW_S: u32 = 120;
+/// End of the pairing window, in seconds since boot (0: closed).
+static PAIRING_UNTIL_S: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
 static CONNECTED: AtomicBool = AtomicBool::new(false);
 static SLEEP_REQUEST: AtomicBool = AtomicBool::new(false);
@@ -161,10 +178,59 @@ fn usb_power() -> bool {
     unsafe { sys::gpio_get_level(board::CHARGER) == 0 }
 }
 
+/// Seconds since boot, from 1 (0 marks a closed window).
+fn now_s() -> u32 {
+    (unsafe { sys::esp_timer_get_time() } / 1_000_000) as u32 + 1
+}
+
+fn set_bonding(on: bool) {
+    // NimBLE reads this flag at each pairing request.
+    unsafe { (*std::ptr::addr_of_mut!(sys::ble_hs_cfg)).set_sm_bonding(on.into()) };
+}
+
+/// Opens the pairing window for [`PAIRING_WINDOW_S`]. Call only on a physical action.
+pub fn open_pairing_window() {
+    PAIRING_UNTIL_S.store(now_s() + PAIRING_WINDOW_S, Ordering::Relaxed);
+    set_bonding(true);
+    log::warn!("BLE: pairing window open for {PAIRING_WINDOW_S} s");
+}
+
+/// True while the pairing window is open. Closes it when the time is over.
+pub fn pairing_open() -> bool {
+    let until = PAIRING_UNTIL_S.load(Ordering::Relaxed);
+    if until == 0 {
+        return false;
+    }
+    if now_s() < until {
+        return true;
+    }
+    PAIRING_UNTIL_S.store(0, Ordering::Relaxed);
+    set_bonding(false);
+    log::info!("BLE: pairing window closed");
+    false
+}
+
+/// The number of bonded centrals.
+pub fn bond_count() -> usize {
+    BLEDevice::take().bonded_addresses().map(|a| a.len()).unwrap_or(0)
+}
+
+fn bonded(desc: &esp32_nimble::BLEConnDesc) -> bool {
+    desc.encrypted() && desc.bonded()
+}
+
 /// Creates the GATT service. Call once, before `advertise`, after `calibration::init`
 /// (`BLEDevice` erases NVS on some init errors).
 pub fn start_server() {
     let device = BLEDevice::take();
+    // LE Secure Connections, no input and no output ("Just Works"), identity keys both ways
+    // so that a phone with a random address is recognized. Bonding only in the window.
+    device
+        .security()
+        .set_auth(esp32_nimble::enums::AuthReq::Sc)
+        .set_io_cap(esp32_nimble::enums::SecurityIOCap::NoInputNoOutput)
+        .resolve_rpa();
+    set_bonding(pairing_open());
     let server = device.get_server();
     server.advertise_on_disconnect(true);
     server.on_connect(|server, desc| {
@@ -172,6 +238,14 @@ pub fn start_server() {
         log::info!("BLE: connected {:?}", desc.address());
         // Short connection interval (7.5 to 15 ms) for fast updates; 4 s supervision timeout.
         let _ = server.update_conn_params(desc.conn_handle(), 6, 12, 0, 400);
+    });
+    server.on_authentication_complete(|_, desc, result| match result {
+        Ok(()) => log::info!(
+            "BLE: link encrypted, bonded={} (pairing window {})",
+            desc.bonded(),
+            if pairing_open() { "open" } else { "closed" }
+        ),
+        Err(e) => log::warn!("BLE: pairing failed: {e:?}"),
     });
     server.on_disconnect(|_, _| {
         CONNECTED.store(false, Ordering::Relaxed);
@@ -194,13 +268,13 @@ pub fn start_server() {
 
     let settings_chr = service.lock().create_characteristic(
         uuid128!("6a627277-0102-4f6c-b5a1-2d6b3c9e0f11"),
-        NimbleProperties::READ | NimbleProperties::WRITE,
+        NimbleProperties::READ | NimbleProperties::WRITE | NimbleProperties::WRITE_ENC,
     );
     settings_chr.lock().set_value(serde_json::to_string(&settings::current()).unwrap_or_default().as_bytes());
     settings_chr.lock().on_write(|args| {
-        if !usb_power() {
-            log::warn!("BLE: settings write refused, no USB power");
-            args.reject_with_error_code(ERR_USB_POWER_REQUIRED);
+        if !bonded(args.desc()) {
+            log::warn!("BLE: settings write refused, not bonded");
+            args.reject_with_error_code(ERR_NOT_BONDED);
             return;
         }
         let result = merge_settings(args.recv_data()).and_then(settings::store);
@@ -221,13 +295,39 @@ pub fn start_server() {
 
     let command = service.lock().create_characteristic(
         uuid128!("6a627277-0103-4f6c-b5a1-2d6b3c9e0f11"),
-        NimbleProperties::WRITE,
+        NimbleProperties::WRITE | NimbleProperties::WRITE_ENC,
     );
-    command.lock().on_write(|args| match args.recv_data() {
+    command.lock().on_write(|args| {
+        if !bonded(args.desc()) {
+            log::warn!("BLE: command refused, not bonded");
+            args.reject_with_error_code(ERR_NOT_BONDED);
+            return;
+        }
+        command_write(args)
+    });
+}
+
+fn command_write(args: &mut esp32_nimble::OnWriteArgs) {
+    match args.recv_data() {
         b"stay" => log::info!("BLE: stay"),
         b"sleep" => {
             log::info!("BLE: sleep requested");
             SLEEP_REQUEST.store(true, Ordering::Relaxed);
+        }
+        b"forget_other_bonds" => {
+            if !pairing_open() {
+                args.reject_with_error_code(ERR_NOT_BONDED);
+                return;
+            }
+            let keep = args.desc().id_address();
+            let device = BLEDevice::take();
+            let mut n = 0;
+            for addr in device.bonded_addresses().unwrap_or_default() {
+                if addr != keep && device.delete_bond(&addr).is_ok() {
+                    n += 1;
+                }
+            }
+            log::warn!("BLE: forgot {n} other bonds");
         }
         b"erase_stock_secrets" => {
             if !usb_power() {
@@ -247,15 +347,20 @@ pub fn start_server() {
             log::warn!("BLE: unknown command {:?}", String::from_utf8_lossy(other));
             args.reject_with_error_code(ERR_BAD_SETTINGS);
         }
-    });
+    }
 }
 
 fn add_ota_characteristics(service: &Arc<Mutex<esp32_nimble::BLEService>>) {
     let ctrl = service.lock().create_characteristic(
         uuid128!("6a627277-0201-4f6c-b5a1-2d6b3c9e0f11"),
-        NimbleProperties::WRITE | NimbleProperties::NOTIFY,
+        NimbleProperties::WRITE | NimbleProperties::WRITE_ENC | NimbleProperties::NOTIFY,
     );
     ctrl.lock().on_write(|args| {
+        if !bonded(args.desc()) {
+            log::warn!("BLE OTA: refused, not bonded");
+            args.reject_with_error_code(ERR_NOT_BONDED);
+            return;
+        }
         let text = String::from_utf8_lossy(args.recv_data()).into_owned();
         let mut words = text.split_whitespace();
         match words.next() {
@@ -281,9 +386,13 @@ fn add_ota_characteristics(service: &Arc<Mutex<esp32_nimble::BLEService>>) {
 
     let data = service.lock().create_characteristic(
         uuid128!("6a627277-0202-4f6c-b5a1-2d6b3c9e0f11"),
-        NimbleProperties::WRITE_NO_RSP,
+        NimbleProperties::WRITE_NO_RSP | NimbleProperties::WRITE_ENC,
     );
-    data.lock().on_write(|args| ota_send(OtaMsg::Data(args.recv_data().to_vec())));
+    data.lock().on_write(|args| {
+        if bonded(args.desc()) {
+            ota_send(OtaMsg::Data(args.recv_data().to_vec()));
+        }
+    });
 }
 
 /// Applies the fields in `json` to the current settings.

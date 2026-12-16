@@ -42,6 +42,10 @@ const TILT_SAMPLES: usize = 10;
 /// Wake cycles since power-on. RTC slow memory keeps it in deep sleep.
 #[link_section = ".rtc.data"]
 static mut BOOT_COUNT: u32 = 0;
+/// USB power at the last sleep start. USB power now, but not then, is a physical action that
+/// opens the BLE pairing window (ADR 0004). A cold start counts as such an action.
+#[link_section = ".rtc.data"]
+static mut USB_AT_SLEEP: bool = false;
 
 fn wake_reason() -> String {
     let cause = unsafe { sys::esp_sleep_get_wakeup_cause() };
@@ -97,6 +101,8 @@ fn report(r: &Reading, cal: &Calibration, ble_on: bool) {
             "battery_pct": pct.round(),
             "usb_power": r.usb_power,
             "update_active": UPDATE_ACTIVE.load(Ordering::Relaxed),
+            "pairing": ble_on && ble::pairing_open(),
+            "bonds": if ble_on { ble::bond_count() } else { 0 },
             "xyz_mg": [x, y, z],
         });
         ble::set_status(&status.to_string());
@@ -200,10 +206,28 @@ fn main() -> anyhow::Result<()> {
                 .ok(),
         },
     };
+    // USB power that appears is a physical action: it opens the pairing window (ADR 0004).
+    // `usb_last` is the last USB state that the firmware has acted on, from the last sleep on.
+    // RTC memory survives only a deep sleep. A power-on reset is a physical action (the
+    // battery or USB was just connected). Any other reset (software, panic, watchdog,
+    // brownout) is no action: an attacker who crashes the Pill must not open the window.
+    #[allow(non_upper_case_globals)]
+    let mut usb_last = match unsafe { sys::esp_reset_reason() } {
+        sys::esp_reset_reason_t_ESP_RST_DEEPSLEEP => unsafe { std::ptr::addr_of!(USB_AT_SLEEP).read() },
+        sys::esp_reset_reason_t_ESP_RST_POWERON => false,
+        _ => charger.is_low(),
+    };
+    let mut usb_edge = |usb: bool| {
+        if usb && !usb_last && nvs_ok {
+            ble::open_pairing_window();
+        }
+        usb_last = usb;
+    };
     if nvs_ok {
         log::info!("settings: {:?}", settings::current());
         ble::start_server();
     }
+    usb_edge(charger.is_low());
     // App rollback: mark this app valid only when both update paths run. Without NVS, BLE
     // stays off on purpose, so the serial path alone counts then.
     serial_ota::confirm_running_app(serial_ok)?;
@@ -216,26 +240,30 @@ fn main() -> anyhow::Result<()> {
         FreeRtos::delay_ms(100);
         waited += 100;
     }
-    // On battery a BLE connection keeps the Pill awake for BLE_AWAKE_MAX_MS at most, so that
-    // repeated connections cannot drain the battery. A serial `STAY` has no limit (it needs
-    // physical access).
+    usb_edge(charger.is_low());
+    // On battery a BLE connection keeps the Pill awake for BLE_AWAKE_MAX_MS at most, counted
+    // from the later of: the start of this loop, the end of USB power. So repeated connections
+    // cannot drain the battery. A disconnect on battery ends the loop, so it cannot reset the
+    // limit. A serial `STAY` has no limit (it needs physical access).
     let mut usb_logged = false;
     let mut ble_limit_logged = false;
-    let start = std::time::Instant::now();
-    let ble_keeps_awake = |usb: bool| {
-        ble::connected() && (usb || start.elapsed() < Duration::from_millis(BLE_AWAKE_MAX_MS))
-    };
+    let mut limit_start = std::time::Instant::now();
     while charger.is_low()
         || STAY_AWAKE.load(Ordering::Relaxed)
         || UPDATE_ACTIVE.load(Ordering::Relaxed)
-        || ble_keeps_awake(charger.is_low())
+        || (ble::connected() && limit_start.elapsed() < Duration::from_millis(BLE_AWAKE_MAX_MS))
     {
         if charger.is_low() && !usb_logged {
             log::info!("USB power: staying awake until it is disconnected or `sleep`");
             usb_logged = true;
         }
         FreeRtos::delay_ms(1000);
-        if ble::connected() && !charger.is_low() && !ble_keeps_awake(false) && !ble_limit_logged {
+        let usb = charger.is_low();
+        usb_edge(usb);
+        if usb {
+            limit_start = std::time::Instant::now();
+        }
+        if ble::connected() && !usb && limit_start.elapsed() >= Duration::from_millis(BLE_AWAKE_MAX_MS) && !ble_limit_logged {
             log::warn!("BLE: connection limit on battery reached");
             ble_limit_logged = true;
         }
@@ -248,6 +276,10 @@ fn main() -> anyhow::Result<()> {
         }
     }
 
+    // Store the state the firmware acted on, not a new read: a plug-in after the last check
+    // then still counts as an event at the next wake.
+    drop(usb_edge);
+    unsafe { std::ptr::addr_of_mut!(USB_AT_SLEEP).write(usb_last) };
     go_to_sleep(&mut i2c, divider)
 }
 

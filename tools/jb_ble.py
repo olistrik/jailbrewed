@@ -6,14 +6,18 @@ Usage:
   jb_ble.py [--name N | --address A] status
   jb_ble.py [--name N | --address A] settings
   jb_ble.py [--name N | --address A] set key=value [key=value ...]
-  jb_ble.py [--name N | --address A] sleep | stay | reboot | erase_stock_secrets
+  jb_ble.py [--name N | --address A] pair | unpair        bond with the Pill (pairing window) / remove the bond here
+  jb_ble.py [--name N | --address A] sleep | stay | reboot | forget_other_bonds | erase_stock_secrets
   jb_ble.py [--name N | --address A] watch [seconds]   status notifications
   jb_ble.py [--name N | --address A] ota <image.bin>    firmware update (needs USB power)
 
 A sleeping Pill wakes every `sleep_s` seconds (or on motion) for a few seconds. The tool
 waits up to --wait seconds (default 60) for it. A connection keeps the Pill awake; `sleep`
-lets it sleep again. Values of `set` are JSON if they parse as JSON, else text. A settings
-write needs USB power on the Pill (ADR 0003).
+lets it sleep again. Values of `set` are JSON if they parse as JSON, else text.
+
+Writes (settings, commands, updates) need a bond (ADR 0004). To bond: connect USB power to
+the Pill (this opens a 120 s pairing window), then run `pair`. Updates and
+`erase_stock_secrets` also need USB power. `forget_other_bonds` works only in the window.
 
 Needs bleak (nix-shell -p 'python3.withPackages (ps: [ps.bleak])').
 """
@@ -32,7 +36,13 @@ BASE = "6a627277-{:04x}-4f6c-b5a1-2d6b3c9e0f11"
 STATUS, SETTINGS, COMMAND = BASE.format(0x0101), BASE.format(0x0102), BASE.format(0x0103)
 OTA_CTRL, OTA_DATA = BASE.format(0x0201), BASE.format(0x0202)
 RAPT_COMPANY = 0x4152
-ATT_ERRORS = {0x80: "USB power required (ADR 0003)", 0x81: "invalid value"}
+ATT_ERRORS = {
+    0x80: "USB power required",
+    0x81: "invalid value",
+    0x82: "not bonded (or, for forget_other_bonds, the pairing window is closed): connect USB power to the Pill to open the window, then run `pair` (ADR 0004)",
+    0x05: "insufficient authentication: run `pair`",
+    0x0f: "insufficient encryption: run `pair`",
+}
 
 
 def decode_rapt(md):
@@ -98,6 +108,69 @@ async def connect(args):
     sys.exit("could not connect")
 
 
+async def with_agent(work):
+    """Runs `work` with a BlueZ pairing agent registered ("Just Works": no input, no output).
+
+    BlueZ refuses pairing without an agent, and some desktops register none. Linux only.
+    """
+    try:
+        from dbus_fast import BusType
+        from dbus_fast.aio import MessageBus
+        from dbus_fast.service import ServiceInterface, method
+    except ImportError:
+        return await work()
+
+    class Agent(ServiceInterface):
+        def __init__(self):
+            super().__init__("org.bluez.Agent1")
+
+        @method()
+        def Release(self):
+            pass
+
+        @method()
+        def RequestConfirmation(self, device: "o", passkey: "u"):
+            print("pairing: confirmed (Just Works)")
+
+        @method()
+        def RequestAuthorization(self, device: "o"):
+            pass
+
+        @method()
+        def AuthorizeService(self, device: "o", uuid: "s"):
+            pass
+
+        @method()
+        def Cancel(self):
+            pass
+
+    path = "/jailbrewed/agent"
+    bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+    bus.export(path, Agent())
+    intro = await bus.introspect("org.bluez", "/org/bluez")
+    mgr = bus.get_proxy_object("org.bluez", "/org/bluez", intro).get_interface("org.bluez.AgentManager1")
+    await mgr.call_register_agent(path, "NoInputNoOutput")
+    await mgr.call_request_default_agent(path)
+    try:
+        return await work()
+    finally:
+        try:
+            await mgr.call_unregister_agent(path)
+        finally:
+            bus.disconnect()
+
+
+async def write(c, uuid, data, timeout=20):
+    """A write with response. BlueZ pairs on its own when the Pill asks for encryption; without
+    a bond that cannot work, so a write that takes too long means "not bonded"."""
+    try:
+        await asyncio.wait_for(c.write_gatt_char(uuid, data, response=True), timeout)
+    except TimeoutError:
+        sys.exit("refused: no answer; the link is probably not bonded: connect USB power to the Pill and run `pair`")
+    except BleakError as e:
+        sys.exit(f"refused: {att_error(e)}")
+
+
 async def run(args):
     c = await connect(args)
     try:
@@ -119,17 +192,26 @@ async def command(c, args):
                 patch[k] = json.loads(v)
             except json.JSONDecodeError:
                 patch[k] = v
-        try:
-            await c.write_gatt_char(SETTINGS, json.dumps(patch).encode(), response=True)
-        except BleakError as e:
-            sys.exit(f"refused: {att_error(e)}")
+        await write(c, SETTINGS, json.dumps(patch).encode())
         print(json.dumps(json.loads(await c.read_gatt_char(SETTINGS)), indent=2))
-    elif args.cmd in ("sleep", "stay", "reboot", "erase_stock_secrets"):
-        try:
-            await c.write_gatt_char(COMMAND, args.cmd.encode(), response=True)
-        except BleakError as e:
-            if args.cmd != "reboot":  # a reboot drops the link before the response
-                sys.exit(f"refused: {att_error(e)}")
+    elif args.cmd == "pair":
+        status = json.loads(await c.read_gatt_char(STATUS))
+        if not status.get("pairing"):
+            print("warning: the pairing window is closed; connect USB power to the Pill to open it")
+        await with_agent(c.pair)
+        status = json.loads(await c.read_gatt_char(STATUS))
+        print(f"paired; the Pill has {status.get('bonds')} bond(s)")
+    elif args.cmd == "unpair":
+        await c.unpair()
+        print("bond removed on this computer (the Pill keeps its copy until forget_other_bonds)")
+    elif args.cmd in ("sleep", "stay", "reboot", "forget_other_bonds", "erase_stock_secrets"):
+        if args.cmd == "reboot":  # a reboot drops the link before the response
+            try:
+                await asyncio.wait_for(c.write_gatt_char(COMMAND, b"reboot", response=True), 20)
+            except (BleakError, TimeoutError):
+                pass
+        else:
+            await write(c, COMMAND, args.cmd.encode())
         print("ok")
     elif args.cmd == "ota":
         await ota(c, args)
@@ -156,10 +238,7 @@ async def ota(c, args):
             sys.exit(f"device: {r}")
         return r
 
-    try:
-        await c.write_gatt_char(OTA_CTRL, f"begin {len(image)} {crc:08x}".encode(), response=True)
-    except BleakError as e:
-        sys.exit(f"refused: {att_error(e)}")
+    await write(c, OTA_CTRL, f"begin {len(image)} {crc:08x}".encode())
     print("erasing the other slot ...")
     r = await reply(60)
     if not r.startswith("READY"):
@@ -192,7 +271,7 @@ async def ota(c, args):
         rate = offset / 1024 / max(time.time() - t0, 0.001)
         print(f"\r  {offset}/{len(image)} bytes ({100 * offset // len(image)}%), {rate:.1f} KB/s, retries {retries}", end="", flush=True)
     print()
-    await c.write_gatt_char(OTA_CTRL, b"end", response=True)
+    await write(c, OTA_CTRL, b"end", timeout=60)
     r = await reply(30)
     if r != "DONE":
         sys.exit(f"unexpected answer: {r}")
@@ -207,7 +286,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("scan")
     p.add_argument("seconds", nargs="?", type=float, default=10)
-    for name in ("status", "settings", "sleep", "stay", "reboot", "erase_stock_secrets"):
+    for name in ("status", "settings", "pair", "unpair", "sleep", "stay", "reboot", "forget_other_bonds", "erase_stock_secrets"):
         sub.add_parser(name)
     p = sub.add_parser("set")
     p.add_argument("values", nargs="+")

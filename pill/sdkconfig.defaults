@@ -17,3 +17,5 @@ CONFIG_BT_NIMBLE_ENABLED=y
 CONFIG_BTDM_CTRL_MODE_BLE_ONLY=y
 # Larger ATT MTU: more firmware data in each BLE packet
 CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=517
+# Keep BLE bonds in NVS (namespace nimble_bond): deep sleep restarts the chip (ADR 0004)
+CONFIG_BT_NIMBLE_NVS_PERSIST=y

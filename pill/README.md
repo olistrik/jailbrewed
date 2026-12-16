@@ -99,21 +99,32 @@ firmware. Receivers that decode it, such as the Home Assistant RAPT integration 
 work without changes. Gravity comes from the calibration formula that the stock firmware
 stored in NVS (`expr`), and the battery from `adc_cal`. See `HARDWARE.md`.
 
-The GATT service gives status, settings and commands. Use `tools/jb_ble.py` (needs `bleak`):
+The GATT service gives status, settings and commands. Use `tools/jb_ble.py` (needs `bleak`;
+on Linux it registers its own BlueZ pairing agent for `pair`):
 
 ```sh
 python3 ../tools/jb_ble.py scan
 python3 ../tools/jb_ble.py status
+python3 ../tools/jb_ble.py pair            # in the pairing window, see below
 python3 ../tools/jb_ble.py settings
 python3 ../tools/jb_ble.py set sleep_s=900
 python3 ../tools/jb_ble.py sleep
 ```
 
 Settings: `sleep_s` (10 to 86400, the time between wakes) and `name` (the BLE name).
-**A settings write and a firmware update need USB power on the Pill**
-([ADR 0003](../docs/decisions/0003-ble-config-and-ota-need-usb-power.md)). Reads and the
-commands `stay`, `sleep` and `reboot` work without it. A BLE connection keeps the Pill awake
-until it ends or until `sleep`. With USB power the Pill stays awake, so it is always
+
+**Security ([ADR 0004](../docs/decisions/0004-ble-security-bonding-with-physical-pairing-window.md)).**
+Reads and broadcasts are open. Every write (settings, commands, updates) needs a bonded
+central. A new bond is possible only in the **pairing window**: connect USB power to the Pill
+and the window opens for 120 s (on battery the Pill sees the plug-in at its next wake).
+Restarts, crashes and updates do not open the window; a power-on reset does. Then run `pair`.
+Outside the window the Pill pairs without a bond, and writes stay refused.
+
+Recovery (a lost phone or computer): open the window, `pair` the new central, then send
+`forget_other_bonds` from it while the window is still open.
+
+Firmware updates and `erase_stock_secrets` also need USB power. On battery a BLE connection
+keeps the Pill awake for 60 s at most; with USB power the Pill stays awake, so it is always
 connectable.
 
 Firmware update over Bluetooth (about 25 s for a 940 KB image on Linux):
