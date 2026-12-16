@@ -16,11 +16,19 @@ pub struct Settings {
     /// Where each wake sends its report: `http://`, `https://`, `mqtt://` or `mqtts://` URL
     /// (MQTT: the path is the topic). Empty: no report over Wi-Fi.
     pub push_url: String,
+    /// Least time between two Wi-Fi reports, in seconds (at least 900). A wake sends a report
+    /// only when this time has passed since the wake that sent the last one: the Pill still
+    /// wakes and broadcasts over BLE every `sleep_s`.
+    pub wifi_interval_s: u32,
 }
 
 /// What a settings read shows for a password that is set. A write of this value keeps the
 /// stored password.
 pub const PASSWORD_MASK: &str = "********";
+
+/// The least `wifi_interval_s`. Grainfather, Brewfather and the RAPT data streams accept at
+/// most one reading every 15 minutes, and Wi-Fi is the largest cost to the battery.
+pub const MIN_WIFI_INTERVAL_S: u32 = 900;
 
 impl Default for Settings {
     fn default() -> Self {
@@ -30,6 +38,7 @@ impl Default for Settings {
             wifi_ssid: String::new(),
             wifi_pass: String::new(),
             push_url: String::new(),
+            wifi_interval_s: MIN_WIFI_INTERVAL_S,
         }
     }
 }
@@ -52,6 +61,9 @@ impl Settings {
         let schemes = ["http://", "https://", "mqtt://", "mqtts://"];
         if !self.push_url.is_empty() && (self.push_url.len() > 200 || !schemes.iter().any(|p| self.push_url.starts_with(p))) {
             return Err("push_url must be empty or an http(s):// or mqtt(s):// URL of at most 200 bytes".into());
+        }
+        if !(MIN_WIFI_INTERVAL_S..=86_400).contains(&self.wifi_interval_s) {
+            return Err(format!("wifi_interval_s must be {MIN_WIFI_INTERVAL_S}..=86400"));
         }
         Ok(())
     }

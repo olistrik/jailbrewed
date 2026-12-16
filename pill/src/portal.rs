@@ -61,6 +61,7 @@ pub fn run(modem: Modem<'static>, sysloop: EspSystemEventLoop, keep_running: imp
                 "wifi_pass" if v != settings::PASSWORD_MASK => new.wifi_pass = v,
                 "push_url" => new.push_url = v,
                 "sleep_s" => new.sleep_s = v.parse().unwrap_or(0),
+                "wifi_interval_s" => new.wifi_interval_s = v.parse().unwrap_or(0),
                 _ => {}
             }
         }
@@ -163,12 +164,15 @@ fn page(s: &Settings, note: &str) -> String {
 <label>Wi-Fi network<input name="wifi_ssid" value="{ssid}" maxlength="32"></label>
 <label>Wi-Fi password<input name="wifi_pass" type="password" value="{pass}" maxlength="63"></label>
 <label>Report URL (http, https, mqtt, mqtts)<input name="push_url" value="{url}" maxlength="200"></label>
-<label>Seconds between reports<input name="sleep_s" type="number" value="{sleep}" min="10" max="86400"></label>
+<label>Seconds between readings (BLE)<input name="sleep_s" type="number" value="{sleep}" min="10" max="86400"></label>
+<label>Seconds between Wi-Fi reports<input name="wifi_interval_s" type="number" value="{wifi_interval}" min="{min_wifi}" max="86400"></label>
 <p><button type="submit">Save</button></p></form></body></html>"#,
         note = html_escape(note),
         ssid = html_escape(&p.wifi_ssid),
         pass = html_escape(&p.wifi_pass),
         url = html_escape(&p.push_url),
         sleep = p.sleep_s,
+        wifi_interval = p.wifi_interval_s,
+        min_wifi = settings::MIN_WIFI_INTERVAL_S,
     )
 }

@@ -46,6 +46,28 @@ static mut BOOT_COUNT: u32 = 0;
 /// opens the BLE pairing window (ADR 0004). A cold start counts as such an action.
 #[link_section = ".rtc.data"]
 static mut USB_AT_SLEEP: bool = false;
+/// System time (s) + 1 at the start of the wake that last tried a Wi-Fi report; 0: none since
+/// power-on. ESP-IDF keeps the system time in deep sleep.
+#[cfg(feature = "wifi")]
+#[link_section = ".rtc.data"]
+static mut LAST_WIFI_WAKE: u64 = 0;
+
+/// System time in seconds: counts in deep sleep, starts at 0 at power-on.
+#[cfg(feature = "wifi")]
+fn system_s() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+/// True when this wake must send a Wi-Fi report: `interval_s` has passed since the start of
+/// the wake that last tried one. Times are from wake start to wake start, so the awake time
+/// only adds to the real interval. A failed report also counts: a missing network must not
+/// cost a Wi-Fi start at every wake.
+#[cfg(feature = "wifi")]
+fn wifi_due(wake_s: u64, interval_s: u32) -> bool {
+    let last = unsafe { std::ptr::addr_of!(LAST_WIFI_WAKE).read() };
+    // last > wake_s + 1: the clock went back, so the interval is not known.
+    last == 0 || last > wake_s + 1 || wake_s + 1 - last >= interval_s as u64
+}
 
 fn wake_reason() -> String {
     let cause = unsafe { sys::esp_sleep_get_wakeup_cause() };
@@ -103,7 +125,13 @@ fn report(r: &Reading, cal: &Calibration, ble_on: bool) {
         "temp_units": "C",
         "battery": (mv as f64 / 10.0).round() / 100.0,
         "gravity": sg.map(|g| (g as f64 * 10_000.0).round() / 10_000.0),
-        "interval": if ble_on { settings::current().sleep_s } else { 0 },
+        // The time between Wi-Fi reports: whole sleep periods, at least `wifi_interval_s`.
+        "interval": if ble_on {
+            let s = settings::current();
+            s.wifi_interval_s.div_ceil(s.sleep_s) * s.sleep_s
+        } else {
+            0
+        },
     })
     .to_string();
     if ble_on {
@@ -155,6 +183,8 @@ fn read_and_report(i2c: &mut I2cDriver, charger: &PinDriver<'_, Input>, cal: &Ca
 fn main() -> anyhow::Result<()> {
     esp_idf_svc::sys::link_patches();
     esp_idf_svc::log::EspLogger::initialize_default();
+    #[cfg(feature = "wifi")]
+    let wake_s = system_s();
 
     let boot = unsafe {
         let p = std::ptr::addr_of_mut!(BOOT_COUNT);
@@ -258,7 +288,10 @@ fn main() -> anyhow::Result<()> {
         let modem = p.modem;
         let sysloop = esp_idf_svc::eventloop::EspSystemEventLoop::take()?;
         let s = settings::current();
-        if nvs_ok && s.wifi_report() {
+        if nvs_ok && s.wifi_report() && !wifi_due(wake_s, s.wifi_interval_s) {
+            log::info!("Wi-Fi report not due: interval {} s", s.wifi_interval_s);
+        } else if nvs_ok && s.wifi_report() {
+            unsafe { std::ptr::addr_of_mut!(LAST_WIFI_WAKE).write(wake_s + 1) };
             let body = LAST_REPORT.lock().unwrap().clone();
             match jailbrewed_pill::wifi::report(modem, sysloop, &s, &body) {
                 Ok(t) => log::info!("Wi-Fi report sent, {} ms", t.as_millis()),

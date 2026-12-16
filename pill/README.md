@@ -144,7 +144,9 @@ connectable.
 Wi-Fi reports (experimental, **not tested on a Pill yet**): build with
 `FEATURES="wifi https mqtt portal" ./build.sh`. Settings `wifi_ssid`, `wifi_pass` (reads show
 `********`) and `push_url` (`http://`, `https://`, `mqtt://` or `mqtts://`; for MQTT the path is
-the topic). Each wake then sends one report in the iSpindel JSON format. With `portal`, the
+the topic). A wake sends one report in the iSpindel JSON format when `wifi_interval_s` (at
+least 900 s, the default) has passed since the last report. Wakes between reports only
+broadcast over BLE. Grainfather and Brewfather take at most one reading each 15 minutes. With `portal`, the
 Pill also opens an access point `jailbrewed-setup` with a setup page, only in the pairing
 window and only when no report is configured. Sizes: [docs/wifi-size.md](../docs/wifi-size.md).
 
