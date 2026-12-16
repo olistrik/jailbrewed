@@ -26,7 +26,7 @@ use esp_idf_svc::sys;
 
 use jailbrewed_pill::rapt::Metrics;
 use jailbrewed_pill::gravity::{self, Expr};
-use jailbrewed_pill::{battery, ble, board, lis3dh, program_id, retry, settings, calibration, tmp1075, BUILD_ID};
+use jailbrewed_pill::{battery, ble, board, led, lis3dh, program_id, retry, settings, calibration, tmp1075, BUILD_ID};
 use serial_ota::{STAY_AWAKE, UPDATE_ACTIVE};
 
 /// Time after each wake in which a serial command or a BLE connection keeps the Pill awake.
@@ -210,6 +210,9 @@ fn main() -> anyhow::Result<()> {
     let serial_ok = serial_ota::start(p.uart0, p.pins.gpio1, p.pins.gpio3, program_id("firmware"))?;
 
     let charger = PinDriver::input(p.pins.gpio23, Pull::Up)?;
+    if let Err(e) = led::start(p.pins.gpio18, || UPDATE_ACTIVE.load(Ordering::Relaxed), ble::pairing_open) {
+        log::error!("LED: {e}");
+    }
 
     let cfg = I2cConfig::new().baudrate(Hertz(100_000)).sda_enable_pullup(true).scl_enable_pullup(true);
     let mut i2c = I2cDriver::new(p.i2c0, p.pins.gpio25, p.pins.gpio26, &cfg)?;
@@ -308,10 +311,16 @@ fn main() -> anyhow::Result<()> {
                 Ok(t) => {
                     log::info!("Wi-Fi report sent, {} ms", t.as_millis());
                     *WIFI_RESULT.lock().unwrap() = format!("sent in {} ms", t.as_millis());
+                    if window {
+                        led::signal(led::Signal::WifiOk);
+                    }
                 }
                 Err(e) => {
                     log::warn!("Wi-Fi report failed: {e}");
                     *WIFI_RESULT.lock().unwrap() = format!("failed: {e}");
+                    if window {
+                        led::signal(led::Signal::WifiFailed);
+                    }
                 }
             }
         } else {

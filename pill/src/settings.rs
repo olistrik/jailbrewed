@@ -27,6 +27,7 @@ pub fn store(new: Settings) -> Result<(), String> {
     new.validate()?;
     save(&new).map_err(|e| format!("NVS write failed: {e}"))?;
     *CURRENT.lock().unwrap() = Some(new);
+    crate::led::signal(crate::led::Signal::Ack);
     Ok(())
 }
 

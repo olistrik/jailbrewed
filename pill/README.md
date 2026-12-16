@@ -119,6 +119,20 @@ password: do not publish or share it. Errors name the key, never the value.
 | `push_url` | `http://`, `https://`, `mqtt://` or `mqtts://` URL (MQTT: the path is the topic) | empty |
 | `wifi_interval_s` | 900 to 86400: least time between Wi-Fi reports | 900 |
 
+## Status LED
+
+| Signal | Meaning |
+|---|---|
+| Fast blink (5 Hz) | A firmware update runs (Bluetooth or serial) |
+| Slow blink (1 Hz) | The pairing window is open: `pair` works now |
+| 3 short flashes | A new bond was made |
+| 1 short flash | Settings stored, or `forget_other_bonds` / `erase_stock_secrets` done |
+| 2 short flashes | After a USB plug-in: the Wi-Fi report was sent |
+| 1 long flash | After a USB plug-in: the Wi-Fi report failed (`status` shows why, in `wifi`) |
+
+Otherwise the LED is off, to save the battery. The charge LED is a different LED, which the
+charger controls.
+
 ## Bluetooth
 
 The `firmware` broadcasts the RAPT v2 metrics packet at each wake, the same format as the stock

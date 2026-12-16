@@ -5,6 +5,7 @@ pub mod battery;
 pub mod ble;
 pub mod board;
 pub mod gravity;
+pub mod led;
 pub mod lis3dh;
 pub mod rapt;
 pub mod settings;

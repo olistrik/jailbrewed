@@ -240,11 +240,16 @@ pub fn start_server() {
         let _ = server.update_conn_params(desc.conn_handle(), 6, 12, 0, 400);
     });
     server.on_authentication_complete(|_, desc, result| match result {
-        Ok(()) => log::info!(
-            "BLE: link encrypted, bonded={} (pairing window {})",
-            desc.bonded(),
-            if pairing_open() { "open" } else { "closed" }
-        ),
+        Ok(()) => {
+            log::info!(
+                "BLE: link encrypted, bonded={} (pairing window {})",
+                desc.bonded(),
+                if pairing_open() { "open" } else { "closed" }
+            );
+            if desc.bonded() && pairing_open() {
+                crate::led::signal(crate::led::Signal::Bonded);
+            }
+        }
         Err(e) => log::warn!("BLE: pairing failed: {e:?}"),
     });
     server.on_disconnect(|_, _| {
@@ -328,6 +333,7 @@ fn command_write(args: &mut esp32_nimble::OnWriteArgs) {
                 }
             }
             log::warn!("BLE: forgot {n} other bonds");
+            crate::led::signal(crate::led::Signal::Ack);
         }
         b"erase_stock_secrets" => {
             if !usb_power() {
@@ -337,6 +343,8 @@ fn command_write(args: &mut esp32_nimble::OnWriteArgs) {
             if let Err(e) = crate::calibration::erase_stock_secrets() {
                 log::error!("BLE: erase_stock_secrets failed: {e}");
                 args.reject_with_error_code(ERR_BAD_SETTINGS);
+            } else {
+                crate::led::signal(crate::led::Signal::Ack);
             }
         }
         b"reboot" => {
