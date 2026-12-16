@@ -32,3 +32,21 @@ pub fn adc_cal() -> Option<f32> {
     let v = f32::from_bits(bits);
     crate::battery::adc_cal_valid(v).then_some(v)
 }
+
+/// The stock gravity formula (`expr`, a string in namespace `nvs`), if present.
+pub fn gravity_expr() -> Option<String> {
+    let mut handle: sys::nvs_handle_t = 0;
+    let mut buf = [0u8; 512];
+    let mut len = buf.len();
+    unsafe {
+        if sys::nvs_open(c"nvs".as_ptr(), sys::nvs_open_mode_t_NVS_READONLY, &mut handle) != sys::ESP_OK {
+            return None;
+        }
+        let r = sys::nvs_get_str(handle, c"expr".as_ptr(), buf.as_mut_ptr().cast(), &mut len);
+        sys::nvs_close(handle);
+        if r != sys::ESP_OK || len == 0 {
+            return None;
+        }
+    }
+    std::ffi::CStr::from_bytes_until_nul(&buf).ok()?.to_str().ok().map(str::to_owned)
+}

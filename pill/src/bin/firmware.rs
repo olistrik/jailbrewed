@@ -22,6 +22,7 @@ use esp_idf_svc::hal::units::Hertz;
 use esp_idf_svc::sys;
 
 use jailbrewed_pill::rapt::Metrics;
+use jailbrewed_pill::gravity::{self, Expr};
 use jailbrewed_pill::{battery, ble, board, lis3dh, program_id, retry, stock_nvs, tmp1075, BUILD_ID};
 use serial_ota::{STAY_AWAKE, UPDATE_ACTIVE};
 
@@ -32,6 +33,8 @@ const SLEEP_S: u64 = 20;
 /// ADC2 settles within one LIS3DH sample (40 ms at 25 Hz) after the divider turns on.
 /// Wait for two samples.
 const DIVIDER_SETTLE_MS: u32 = 80;
+/// Acceleration samples averaged for the tilt (40 ms each).
+const TILT_SAMPLES: usize = 10;
 
 /// Wake cycles since power-on. RTC slow memory keeps it in deep sleep.
 #[link_section = ".rtc.data"]
@@ -50,7 +53,7 @@ fn wake_reason() -> String {
 }
 
 struct Reading {
-    xyz_mg: [i16; 3],
+    xyz_mg: [f32; 3],
     adc2: i16,
     temperature_c: Option<f32>,
     usb_power: bool,
@@ -58,7 +61,7 @@ struct Reading {
 
 fn read_sensors(i2c: &mut I2cDriver, charger: &PinDriver<'_, Input>) -> anyhow::Result<Reading> {
     Ok(Reading {
-        xyz_mg: lis3dh::read_xyz_mg(i2c)?,
+        xyz_mg: lis3dh::read_xyz_avg(i2c, TILT_SAMPLES)?,
         adc2: lis3dh::read_adc2(i2c)?,
         temperature_c: tmp1075::read_celsius(i2c).ok(),
         usb_power: charger.is_low(),
@@ -66,19 +69,26 @@ fn read_sensors(i2c: &mut I2cDriver, charger: &PinDriver<'_, Input>) -> anyhow::
 }
 
 /// Logs the reading and updates the BLE broadcast (if BLE runs).
-fn report(r: &Reading, adc_cal: f32, ble_on: bool) {
-    let mv = battery::millivolts(r.adc2 as f32, adc_cal);
+fn report(r: &Reading, cal: &Calibration, ble_on: bool) {
+    let mv = battery::millivolts(r.adc2 as f32, cal.adc_cal);
     let pct = battery::percent(mv);
-    let [x, y, z] = r.xyz_mg;
+    let angle = gravity::tilt_degrees(r.xyz_mg);
+    let sg = cal.gravity.as_ref().and_then(|f| gravity::specific_gravity(f, angle));
+    let sg_text = sg.map(|g| format!("{g:.4}")).unwrap_or_else(|| "-".into());
+    let [x, y, z] = r.xyz_mg.map(|v| v.round() as i16);
     let t = r.temperature_c.map(|t| format!("{t:.2} C")).unwrap_or_else(|| "err".into());
     let usb = if r.usb_power { "on" } else { "off" };
-    log::info!("X = {x:5} mg, Y = {y:5} mg, Z = {z:5} mg, T = {t}, ADC2 = {} ({mv} mV, {pct:.0} %), USB {usb}", r.adc2);
+    log::info!(
+        "X = {x:5} mg, Y = {y:5} mg, Z = {z:5} mg, tilt = {angle:.2} deg, SG = {sg_text}, T = {t}, \
+         ADC2 = {} ({mv} mV, {pct:.0} %), USB {usb}",
+        r.adc2
+    );
     if ble_on {
         let m = Metrics {
             temperature_c: r.temperature_c.unwrap_or(0.0),
-            gravity: None,
+            gravity: sg,
             gravity_velocity: None,
-            xyz_mg: r.xyz_mg,
+            xyz_mg: [x, y, z],
             battery_percent: pct,
         };
         if let Err(e) = ble::advertise(&m) {
@@ -87,9 +97,15 @@ fn report(r: &Reading, adc_cal: f32, ble_on: bool) {
     }
 }
 
-fn read_and_report(i2c: &mut I2cDriver, charger: &PinDriver<'_, Input>, adc_cal: f32, ble_on: bool) {
+/// Per-device calibration from the stock NVS.
+struct Calibration {
+    adc_cal: f32,
+    gravity: Option<Expr>,
+}
+
+fn read_and_report(i2c: &mut I2cDriver, charger: &PinDriver<'_, Input>, cal: &Calibration, ble_on: bool) {
     match read_sensors(i2c, charger) {
-        Ok(r) => report(&r, adc_cal, ble_on),
+        Ok(r) => report(&r, cal, ble_on),
         Err(e) => log::error!("sensor read failed: {e:?}"),
     }
 }
@@ -134,18 +150,33 @@ fn main() -> anyhow::Result<()> {
     FreeRtos::delay_ms(DIVIDER_SETTLE_MS);
 
     // NVS holds the stock calibration. BLE starts only if NVS opens without an erase.
-    let (nvs_ok, adc_cal) = match stock_nvs::init() {
-        Ok(()) => (true, stock_nvs::adc_cal()),
+    let nvs_ok = match stock_nvs::init() {
+        Ok(()) => true,
         Err(e) => {
             log::error!("NVS init failed ({e}): BLE stays off, so that NVS is not erased");
-            (false, None)
+            false
         }
     };
-    let adc_cal = adc_cal.unwrap_or_else(|| {
-        log::warn!("no valid adc_cal in NVS, using {}", battery::DEFAULT_ADC_CAL);
-        battery::DEFAULT_ADC_CAL
-    });
-    read_and_report(&mut i2c, &charger, adc_cal, nvs_ok);
+    let cal = Calibration {
+        adc_cal: nvs_ok.then(stock_nvs::adc_cal).flatten().unwrap_or_else(|| {
+            log::warn!("no valid adc_cal in NVS, using {}", battery::DEFAULT_ADC_CAL);
+            battery::DEFAULT_ADC_CAL
+        }),
+        gravity: match nvs_ok.then(stock_nvs::gravity_expr).flatten() {
+            None => {
+                log::warn!("no gravity formula in NVS: gravity is not reported");
+                None
+            }
+            Some(text) => gravity::parse(&text)
+                .inspect(|f| {
+                    let at = |a: f32| f.eval(a) / 1000.0;
+                    log::info!("gravity formula: SG {:.4} at 30 deg, {:.4} at 50 deg, {:.4} at 70 deg", at(30.0), at(50.0), at(70.0));
+                })
+                .inspect_err(|e| log::error!("gravity formula not parsed ({e}): {text}"))
+                .ok(),
+        },
+    };
+    read_and_report(&mut i2c, &charger, &cal, nvs_ok);
 
     // Serial window, then stay awake while a host talks to the Pill.
     let mut waited = 0;
@@ -156,7 +187,7 @@ fn main() -> anyhow::Result<()> {
     while STAY_AWAKE.load(Ordering::Relaxed) || UPDATE_ACTIVE.load(Ordering::Relaxed) {
         FreeRtos::delay_ms(1000);
         if !UPDATE_ACTIVE.load(Ordering::Relaxed) {
-            read_and_report(&mut i2c, &charger, adc_cal, nvs_ok);
+            read_and_report(&mut i2c, &charger, &cal, nvs_ok);
         }
     }
 

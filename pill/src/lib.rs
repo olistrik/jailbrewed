@@ -4,6 +4,7 @@
 pub mod battery;
 pub mod ble;
 pub mod board;
+pub mod gravity;
 pub mod lis3dh;
 pub mod rapt;
 pub mod stock_nvs;

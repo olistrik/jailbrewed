@@ -150,6 +150,16 @@ means a higher voltage. -508 is the end of the range (input at or above about 1.
 2. Read ADC2 from the LIS3DH (`TEMP_CFG_REG = 0x80`, BDU on, 2 bytes from 0x8A, shift right by 6).
 3. Set GPIO5 back to an input (or high) before deep sleep.
 
+## Gravity
+
+- The stock firmware stores a per-device gravity formula in NVS: key `expr`, a string in
+  namespace `nvs`, in tinyexpr syntax with the variable `angle` (degrees). The result is
+  SG × 1000. **[verified]** On the tested Pill it is a fifth-degree polynomial times a linear
+  correction: SG 1.0085 at 30°, 1.0454 at 50°, 1.0737 at 70°.
+- `angle` is the tilt of the long axis (LIS3DH X) from vertical:
+  `atan2(sqrt(y² + z²), |x|)`, 0° to 90°. **[inferred]** OpenPill and GravityMon use the same
+  definition; the stock function was not found yet. Flat on a table the Pill reads about 85.5°.
+
 ## Status LED [verified]
 
 - LEDC timer: low-speed mode, 10-bit resolution, timer 0, 5000 Hz.

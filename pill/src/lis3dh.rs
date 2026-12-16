@@ -94,6 +94,22 @@ pub fn read_xyz_mg(i2c: &mut I2cDriver) -> anyhow::Result<[i16; 3]> {
     Ok(std::array::from_fn(|i| i16::from_le_bytes([b[2 * i], b[2 * i + 1]]) >> 4))
 }
 
+/// Average of `n` acceleration samples in mg, one per data period (25 Hz: 40 ms each).
+/// Reduces noise before the tilt is computed.
+pub fn read_xyz_avg(i2c: &mut I2cDriver, n: usize) -> anyhow::Result<[f32; 3]> {
+    let mut sum = [0f32; 3];
+    for k in 0..n {
+        if k > 0 {
+            esp_idf_svc::hal::delay::FreeRtos::delay_ms(40);
+        }
+        let v = read_xyz_mg(i2c)?;
+        for i in 0..3 {
+            sum[i] += v[i] as f32;
+        }
+    }
+    Ok(sum.map(|v| v / n as f32))
+}
+
 /// Aux ADC1..3, raw 10 bit, signed. A more negative value means a higher voltage.
 pub fn read_adc(i2c: &mut I2cDriver) -> anyhow::Result<[i16; 3]> {
     let mut b = [0u8; 6];
