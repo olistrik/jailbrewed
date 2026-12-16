@@ -301,8 +301,13 @@ fn main() -> anyhow::Result<()> {
             // The portal is open to anyone in range: only in the pairing window (ADR 0004).
             #[cfg(feature = "portal")]
             if nvs_ok && ble::pairing_open() {
-                if let Err(e) = jailbrewed_pill::portal::run(modem, sysloop, ble::pairing_open) {
-                    log::error!("portal: {e}");
+                match jailbrewed_pill::portal::run(modem, sysloop, ble::pairing_open) {
+                    Ok(true) => {
+                        log::info!("portal: Wi-Fi reports configured, restarting");
+                        unsafe { sys::esp_restart() };
+                    }
+                    Ok(false) => {}
+                    Err(e) => log::error!("portal: {e}"),
                 }
             }
             #[cfg(not(feature = "portal"))]

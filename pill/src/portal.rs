@@ -5,8 +5,8 @@
 //! open to anyone in range, so the firmware runs it only in the pairing window (ADR 0004).
 
 use std::net::{Ipv4Addr, UdpSocket};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use esp_idf_svc::eventloop::EspSystemEventLoop;
@@ -14,15 +14,55 @@ use esp_idf_svc::hal::modem::Modem;
 use esp_idf_svc::http::server::{Configuration as HttpConfig, EspHttpServer};
 use esp_idf_svc::http::Method;
 use esp_idf_svc::io::Write;
-use esp_idf_svc::wifi::{AccessPointConfiguration, AuthMethod, BlockingWifi, Configuration, EspWifi};
+use esp_idf_svc::ipv4;
+use esp_idf_svc::netif::{EspNetif, NetifConfiguration, NetifStack};
+use esp_idf_svc::wifi::{AccessPointConfiguration, AuthMethod, BlockingWifi, Configuration, EspWifi, WifiDriver};
 
 use crate::settings::{self, Settings};
 
 const AP_SSID: &str = "jailbrewed-setup";
 
-/// Runs the portal while `keep_running` returns true.
-pub fn run(modem: Modem<'static>, sysloop: EspSystemEventLoop, keep_running: impl Fn() -> bool) -> anyhow::Result<()> {
-    let mut wifi = BlockingWifi::wrap(EspWifi::new(modem, sysloop.clone(), None)?, sysloop)?;
+/// Counters for the BLE status while the portal runs: there is no serial console in use.
+static DNS_QUERIES: AtomicU32 = AtomicU32::new(0);
+static HTTP_REQUESTS: AtomicU32 = AtomicU32::new(0);
+static LAST_REQUEST: Mutex<String> = Mutex::new(String::new());
+/// Set when a save stored settings that configure a Wi-Fi report: the portal then stops.
+static SAVED: AtomicBool = AtomicBool::new(false);
+
+fn count_request(host: Option<&str>, uri: &str) {
+    HTTP_REQUESTS.fetch_add(1, Ordering::Relaxed);
+    let mut last = LAST_REQUEST.lock().unwrap();
+    last.clear();
+    last.push_str(host.unwrap_or("-"));
+    last.push_str(&uri[..uri.len().min(64)]);
+}
+
+fn stations() -> i32 {
+    let mut list: esp_idf_svc::sys::wifi_sta_list_t = Default::default();
+    match unsafe { esp_idf_svc::sys::esp_wifi_ap_get_sta_list(&mut list) } {
+        esp_idf_svc::sys::ESP_OK => list.num,
+        _ => -1,
+    }
+}
+
+/// Runs the portal while `keep_running` returns true, or until a save configures Wi-Fi
+/// reports. Returns true in that case: the caller restarts, so the next boot sends a report.
+pub fn run(modem: Modem<'static>, sysloop: EspSystemEventLoop, keep_running: impl Fn() -> bool) -> anyhow::Result<bool> {
+    // The esp-idf-svc default access point offers 8.8.8.8 as the DNS server, so phones never
+    // ask our DNS server and never find the portal. Offer our own address instead.
+    let ap_ip = Ipv4Addr::new(192, 168, 4, 1);
+    let ap_netif = EspNetif::new_with_conf(&NetifConfiguration {
+        ip_configuration: Some(ipv4::Configuration::Router(ipv4::RouterConfiguration {
+            subnet: ipv4::Subnet { gateway: ap_ip, mask: ipv4::Mask(24) },
+            dhcp_enabled: true,
+            dns: Some(ap_ip),
+            secondary_dns: None,
+        })),
+        ..NetifConfiguration::wifi_default_router()
+    })?;
+    let driver = WifiDriver::new(modem, sysloop.clone(), None)?;
+    let wifi = EspWifi::wrap_all(driver, EspNetif::new(NetifStack::Sta)?, ap_netif)?;
+    let mut wifi = BlockingWifi::wrap(wifi, sysloop)?;
     wifi.set_configuration(&Configuration::AccessPoint(AccessPointConfiguration {
         ssid: AP_SSID.try_into().unwrap(),
         auth_method: AuthMethod::None,
@@ -44,10 +84,12 @@ pub fn run(modem: Modem<'static>, sysloop: EspSystemEventLoop, keep_running: imp
 
     let mut server = EspHttpServer::new(&HttpConfig { uri_match_wildcard: true, ..Default::default() })?;
     server.fn_handler("/", Method::Get, |req| {
+        count_request(req.header("Host"), req.uri());
         req.into_ok_response()?.write_all(page(&settings::current(), "").as_bytes())?;
         Ok::<(), anyhow::Error>(())
     })?;
     server.fn_handler("/save", Method::Post, |mut req| {
+        count_request(req.header("Host"), req.uri());
         let mut buf = [0u8; 1024];
         let mut len = 0;
         while len < buf.len() {
@@ -69,28 +111,47 @@ pub fn run(modem: Modem<'static>, sysloop: EspSystemEventLoop, keep_running: imp
             }
         }
         let note = match settings::store(new) {
-            Ok(()) => "Saved.".to_string(),
+            Ok(()) if settings::current().wifi_report() => {
+                SAVED.store(true, Ordering::Relaxed);
+                "Saved. The Pill restarts now and sends its first report.".to_string()
+            }
+            Ok(()) => "Saved. Fill in the Wi-Fi network and the report URL for Wi-Fi reports.".to_string(),
             Err(e) => format!("Not saved: {e}"),
         };
         req.into_ok_response()?.write_all(page(&settings::current(), &note).as_bytes())?;
         Ok::<(), anyhow::Error>(())
     })?;
-    // Captive portal detection: every other URL leads to the form.
-    let location = format!("http://{ip}/");
-    server.fn_handler("/*", Method::Get, move |req| {
-        req.into_response(302, Some("Found"), &[("Location", &location)])?;
+    // Captive portal detection: every other URL gets the form page itself, with 200, as
+    // ESPHome does. The phone checks (generate_204, hotspot-detect.html and others) then do
+    // not get what they expect, and the phone shows the portal.
+    server.fn_handler("/*", Method::Get, |req| {
+        count_request(req.header("Host"), req.uri());
+        req.into_ok_response()?.write_all(page(&settings::current(), "").as_bytes())?;
         Ok::<(), anyhow::Error>(())
     })?;
 
-    while keep_running() {
+    while keep_running() && !SAVED.load(Ordering::Relaxed) {
         std::thread::sleep(Duration::from_secs(1));
+        let status = serde_json::json!({ "portal": {
+            "ip": ip.to_string(),
+            "stations": stations(),
+            "dns_queries": DNS_QUERIES.load(Ordering::Relaxed),
+            "http_requests": HTTP_REQUESTS.load(Ordering::Relaxed),
+            "last_request": LAST_REQUEST.lock().unwrap().clone(),
+        }});
+        crate::ble::set_status(&status.to_string());
     }
     stop.store(true, Ordering::Relaxed);
     let _ = dns.join();
+    // Time for the phone to receive the page that says so.
+    let saved = SAVED.load(Ordering::Relaxed);
+    if saved {
+        std::thread::sleep(Duration::from_secs(2));
+    }
     drop(server);
     wifi.stop()?;
     log::info!("portal: stopped");
-    Ok(())
+    Ok(saved)
 }
 
 /// Puts the portal URL in the DHCP offers (option 114, RFC 8910). Android 11 and later and
@@ -127,6 +188,7 @@ fn dns_server(ip: Ipv4Addr, stop: &AtomicBool) {
     let mut buf = [0u8; 512];
     while !stop.load(Ordering::Relaxed) {
         let Ok((n, from)) = sock.recv_from(&mut buf) else { continue };
+        DNS_QUERIES.fetch_add(1, Ordering::Relaxed);
         // Header (12 bytes) and one question; the question ends after its name, type, class.
         if n < 12 || buf[4..6] != [0, 1] {
             continue;
