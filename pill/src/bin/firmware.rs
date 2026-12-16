@@ -1,12 +1,13 @@
-//! Firmware for the RAPT Pill. Early state: sensors, deep sleep and serial update work;
-//! no radio yet.
+//! Firmware for the RAPT Pill. Early state: sensors, deep sleep, serial update and BLE
+//! broadcasts work. No gravity yet, no BLE configuration or OTA yet.
 //!
 //! Each wake cycle:
 //! 1. Starts the serial update on UART0 (crate `serial-ota`, host `tools/serial_ota.py`).
-//! 2. Reads the LIS3DH: X/Y/Z and aux ADC2 (battery), and the charger status.
-//! 3. Waits `WINDOW_MS` for a serial command. Any command keeps the Pill awake (sensor line
-//!    every second, updates possible) until `SLEEP`.
-//! 4. Deep sleep, with wake on a timer (`SLEEP_S`) or on motion (LIS3DH INT1, ext1).
+//! 2. Reads the LIS3DH (X/Y/Z, aux ADC2 = battery), the TMP1075 and the USB power status.
+//! 3. Broadcasts the RAPT v2 metrics packet over BLE during the wake window.
+//! 4. Waits `WINDOW_MS` for a serial command. Any command keeps the Pill awake (sensor line
+//!    and broadcast update every second, updates possible) until `SLEEP`.
+//! 5. Deep sleep, with wake on a timer (`SLEEP_S`) or on motion (LIS3DH INT1, ext1).
 //!
 //! The stock bootloader has app rollback enabled: the app marks itself valid when the update
 //! path runs, or the next reset starts the previous app again.
@@ -20,7 +21,8 @@ use esp_idf_svc::hal::peripherals::Peripherals;
 use esp_idf_svc::hal::units::Hertz;
 use esp_idf_svc::sys;
 
-use jailbrewed_pill::{board, lis3dh, program_id, retry, BUILD_ID};
+use jailbrewed_pill::rapt::Metrics;
+use jailbrewed_pill::{battery, ble, board, lis3dh, program_id, retry, stock_nvs, tmp1075, BUILD_ID};
 use serial_ota::{STAY_AWAKE, UPDATE_ACTIVE};
 
 /// Time after each wake in which a serial command keeps the Pill awake.
@@ -47,13 +49,48 @@ fn wake_reason() -> String {
     }
 }
 
-fn sensor_line(i2c: &mut I2cDriver, charger: &PinDriver<'_, Input>) -> String {
-    let usb = if charger.is_low() { "on" } else { "off" };
-    match (lis3dh::read_xyz_mg(i2c), lis3dh::read_adc2(i2c)) {
-        (Ok([x, y, z]), Ok(adc2)) => {
-            format!("X = {x:5} mg, Y = {y:5} mg, Z = {z:5} mg, ADC2 = {adc2:4}, USB {usb}")
+struct Reading {
+    xyz_mg: [i16; 3],
+    adc2: i16,
+    temperature_c: Option<f32>,
+    usb_power: bool,
+}
+
+fn read_sensors(i2c: &mut I2cDriver, charger: &PinDriver<'_, Input>) -> anyhow::Result<Reading> {
+    Ok(Reading {
+        xyz_mg: lis3dh::read_xyz_mg(i2c)?,
+        adc2: lis3dh::read_adc2(i2c)?,
+        temperature_c: tmp1075::read_celsius(i2c).ok(),
+        usb_power: charger.is_low(),
+    })
+}
+
+/// Logs the reading and updates the BLE broadcast (if BLE runs).
+fn report(r: &Reading, adc_cal: f32, ble_on: bool) {
+    let mv = battery::millivolts(r.adc2 as f32, adc_cal);
+    let pct = battery::percent(mv);
+    let [x, y, z] = r.xyz_mg;
+    let t = r.temperature_c.map(|t| format!("{t:.2} C")).unwrap_or_else(|| "err".into());
+    let usb = if r.usb_power { "on" } else { "off" };
+    log::info!("X = {x:5} mg, Y = {y:5} mg, Z = {z:5} mg, T = {t}, ADC2 = {} ({mv} mV, {pct:.0} %), USB {usb}", r.adc2);
+    if ble_on {
+        let m = Metrics {
+            temperature_c: r.temperature_c.unwrap_or(0.0),
+            gravity: None,
+            gravity_velocity: None,
+            xyz_mg: r.xyz_mg,
+            battery_percent: pct,
+        };
+        if let Err(e) = ble::advertise(&m) {
+            log::error!("BLE advertise failed: {e:?}");
         }
-        (Err(e), _) | (_, Err(e)) => format!("sensor read failed: {e:?}"),
+    }
+}
+
+fn read_and_report(i2c: &mut I2cDriver, charger: &PinDriver<'_, Input>, adc_cal: f32, ble_on: bool) {
+    match read_sensors(i2c, charger) {
+        Ok(r) => report(&r, adc_cal, ble_on),
+        Err(e) => log::error!("sensor read failed: {e:?}"),
     }
 }
 
@@ -95,7 +132,20 @@ fn main() -> anyhow::Result<()> {
     let mut divider = PinDriver::output(p.pins.gpio5)?;
     divider.set_low()?;
     FreeRtos::delay_ms(DIVIDER_SETTLE_MS);
-    log::info!("{}", sensor_line(&mut i2c, &charger));
+
+    // NVS holds the stock calibration. BLE starts only if NVS opens without an erase.
+    let (nvs_ok, adc_cal) = match stock_nvs::init() {
+        Ok(()) => (true, stock_nvs::adc_cal()),
+        Err(e) => {
+            log::error!("NVS init failed ({e}): BLE stays off, so that NVS is not erased");
+            (false, None)
+        }
+    };
+    let adc_cal = adc_cal.unwrap_or_else(|| {
+        log::warn!("no valid adc_cal in NVS, using {}", battery::DEFAULT_ADC_CAL);
+        battery::DEFAULT_ADC_CAL
+    });
+    read_and_report(&mut i2c, &charger, adc_cal, nvs_ok);
 
     // Serial window, then stay awake while a host talks to the Pill.
     let mut waited = 0;
@@ -106,7 +156,7 @@ fn main() -> anyhow::Result<()> {
     while STAY_AWAKE.load(Ordering::Relaxed) || UPDATE_ACTIVE.load(Ordering::Relaxed) {
         FreeRtos::delay_ms(1000);
         if !UPDATE_ACTIVE.load(Ordering::Relaxed) {
-            log::info!("{}", sensor_line(&mut i2c, &charger));
+            read_and_report(&mut i2c, &charger, adc_cal, nvs_ok);
         }
     }
 

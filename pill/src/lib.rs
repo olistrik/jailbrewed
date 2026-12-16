@@ -1,8 +1,12 @@
 //! Board support for the RAPT Pill (device type `PillG1`, ESP32-S0WD).
 //! The facts behind each value are in `HARDWARE.md`.
 
+pub mod battery;
+pub mod ble;
 pub mod board;
 pub mod lis3dh;
+pub mod rapt;
+pub mod stock_nvs;
 pub mod tmp1075;
 
 /// Version and build time (Unix seconds). `PING` returns it, so the host can tell which

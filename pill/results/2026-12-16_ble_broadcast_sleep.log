@@ -1,0 +1,171 @@
+#SLEEP
+   0.55  I (42408) firmware: X =    70 mg, Y =  -889 mg, Z =   356 mg, T = 22.50 C, ADC2 = -90 (4196 mV, 100 %), USB on
+   0.56  I (42408) firmware: deep sleep: awake 41858 ms since boot, INT1 = 0, wake in 20 s or on motion
+  20.41  ets Jun  8 2016 00:22:57
+  20.41  
+  20.41  rst:0x5 (DEEPSLEEP_RESET),boot:0x33 (SPI_FAST_FLASH_BOOT)
+  20.41  configsip: 0, SPIWP:0xee
+  20.41  clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+  20.41  mode:DIO, clock div:2
+  20.41  load:0x3fff0030,len:6176
+  20.41  load:0x40078000,len:15700
+  20.41  ho 0 tail 12 room 4
+  20.41  load:0x40080400,len:4
+  20.41  load:0x40080404,len:3668
+  20.41  entry 0x4008061c
+  20.41  I (31) boot: ESP-IDF v5.1.1-686-gb6a66b7d8c 2nd stage bootloader
+  20.41  I (31) boot: compile time Dec  7 2023 16:27:06
+  20.45  W (31) boot: Unicore bootloader
+  20.45  I (34) boot: chip revision: v1.0
+  20.45  I (37) boot.esp32: SPI Speed      : 40MHz
+  20.45  I (40) boot.esp32: SPI Mode       : DIO
+  20.45  I (44) boot.esp32: SPI Flash Size : 4MB
+  20.45  I (48) boot: Enabling RNG early entropy source...
+  20.45  I (52) boot: Partition Table:
+  20.45  I (55) boot: ## Label            Usage          Type ST Offset   Length
+  20.45  I (61) boot:  0 otadata          OTA data         01 00 0000d000 00002000
+  20.45  I (67) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+  20.49  I (74) boot:  2 ota_0            OTA app          00 10 00010000 00180000
+  20.49  I (80) boot:  3 ota_1            OTA app          00 11 00190000 00180000
+  20.49  I (87) boot:  4 nvs              WiFi data        01 02 00310000 00080000
+  20.49  I (94) boot: End of partition table
+  20.50  I (97) esp_image: segment 0: paddr=00190020 vaddr=3f400020 size=24830h (149552) map
+  20.56  I (158) esp_image: segment 1: paddr=001b4858 vaddr=3ffbdb60 size=049c8h ( 18888) load
+  20.56  I (166) esp_image: segment 2: paddr=001b9228 vaddr=40080000 size=06df0h ( 28144) load
+  20.56  I (178) esp_image: segment 3: paddr=001c0020 vaddr=400d0020 size=8a2e8h (565992) map
+  20.77  I (382) esp_image: segment 4: paddr=0024a310 vaddr=40086df0 size=10264h ( 66148) load
+  20.83  I (410) esp_image: segment 5: paddr=0025a57c vaddr=50000000 size=00084h (   132) 
+  20.83  I (422) boot: Loaded app from partition at offset 0x190000
+  20.83  I (422) boot: Disabling RNG early entropy source...
+  20.83  I (432) cpu_start: Unicore app
+  20.83  I (433) cpu_start: Single core mode
+  20.83  I (441) cpu_start: GPIO 3 and 1 are used as console UART I/O pins
+  20.83  I (441) cpu_start: Pro cpu start user code
+  20.83  I (441) cpu_start: cpu freq: 160000000 Hz
+  20.83  I (445) app_init: Application information:
+  20.87  I (448) app_init: Project name:     libespidf
+  20.87  I (453) app_init: App version:      2fd4641-dirty
+  20.87  I (457) app_init: Compile time:     Jan  1 1980 00:00:00
+  20.87  I (462) app_init: ELF file SHA256:  cafae8ad6...
+  20.87  I (466) app_init: ESP-IDF:          v5.5.5
+  20.87  I (470) efuse_init: Min chip rev:     v0.0
+  20.87  I (474) efuse_init: Max chip rev:     v3.99 
+  20.87  I (478) efuse_init: Chip rev:         v1.0
+  20.87  I (482) heap_init: Initializing. RAM available for dynamic allocation:
+  20.87  I (488) heap_init: At 3FFAFF10 len 000000F0 (0 KiB): DRAM
+  20.91  I (493) heap_init: At 3FFB6388 len 00001C78 (7 KiB): DRAM
+  20.91  I (498) heap_init: At 3FFB9A20 len 00004108 (16 KiB): DRAM
+  20.91  I (504) heap_init: At 3FFC4010 len 0001BFF0 (111 KiB): DRAM
+  20.91  I (509) heap_init: At 3FFE0440 len 0001FBC0 (126 KiB): D/IRAM
+  20.91  I (514) heap_init: At 40078000 len 00008000 (32 KiB): IRAM
+  20.91  I (520) heap_init: At 40097054 len 00008FAC (35 KiB): IRAM
+  20.91  I (525) heap_init: At 3FF80000 len 00002000 (8 KiB): RTCRAM
+  20.91  I (531) spi_flash: detected chip: gd
+  20.91  I (533) spi_flash: flash io: dio
+  20.97  W (536) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+  20.97  I (547) coexist: coex firmware version: 6f3d08c
+  20.97  I (551) main_task: Started on CPU0
+  20.98  I (551) main_task: Calling app_main()
+  20.98  I (551) esp_idf_svc::ota: Dropped
+  20.98  I (561) firmware: build 0.1.0+1797431215, slot ota_1 Valid, boot 2, wake: timer
+  20.98  I (571) uart: queue free spaces: 10
+  20.98  I (581) esp_idf_svc::ota: Dropped
+  20.98  I (581) firmware: INT1_SRC = 0x15
+  21.23  I (821) firmware: X =    75 mg, Y =  -889 mg, Z =   356 mg, T = 22.56 C, ADC2 = -91 (4198 mV, 100 %), USB on
+  21.24  W (821) BTDM_INIT: esp_bt_controller_rom_mem_release already released, mode 2
+  21.24  I (821) BTDM_INIT: BT controller compile version [e02a38e]
+  21.24  I (831) BTDM_INIT: Using main XTAL as clock source
+  21.24  I (831) BTDM_INIT: Bluetooth MAC: XX:XX:XX:XX:XX:XX
+  21.24  I (841) phy_init: phy_version 4863,a3a4459,Oct 28 2025,14:30:06
+  21.46  I (1081) esp32_nimble::ble_device: BLE Host Task Started
+  21.53  I (1121) esp32_nimble::ble_device: Device Address: XX:XX:XX:XX:XX:XX
+  21.53  I (1131) NimBLE: GAP procedure initiated: advertise; 
+  21.53  I (1131) NimBLE: disc_mode=2
+  21.53  I (1131) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=160 adv_itvl_max=160
+  21.53  I (1131) NimBLE: 
+  21.53  
+  24.53  I (4141) firmware: deep sleep: awake 3612 ms since boot, INT1 = 0, wake in 20 s or on motion
+  44.40  ets Jun  8 2016 00:22:57
+  44.40  
+  44.40  rst:0x5 (DEEPSLEEP_RESET),boot:0x33 (SPI_FAST_FLASH_BOOT)
+  44.40  configsip: 0, SPIWP:0xee
+  44.40  clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+  44.40  mode:DIO, clock div:2
+  44.40  load:0x3fff0030,len:6176
+  44.40  load:0x40078000,len:15700
+  44.40  ho 0 tail 12 room 4
+  44.40  load:0x40080400,len:4
+  44.40  load:0x40080404,len:3668
+  44.40  entry 0x4008061c
+  44.40  I (31) boot: ESP-IDF v5.1.1-686-gb6a66b7d8c 2nd stage bootloader
+  44.40  I (31) boot: compile time Dec  7 2023 16:27:06
+  44.44  W (31) boot: Unicore bootloader
+  44.44  I (34) boot: chip revision: v1.0
+  44.44  I (37) boot.esp32: SPI Speed      : 40MHz
+  44.44  I (40) boot.esp32: SPI Mode       : DIO
+  44.44  I (44) boot.esp32: SPI Flash Size : 4MB
+  44.44  I (48) boot: Enabling RNG early entropy source...
+  44.44  I (52) boot: Partition Table:
+  44.44  I (55) boot: ## Label            Usage          Type ST Offset   Length
+  44.44  I (61) boot:  0 otadata          OTA data         01 00 0000d000 00002000
+  44.44  I (67) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+  44.48  I (74) boot:  2 ota_0            OTA app          00 10 00010000 00180000
+  44.48  I (80) boot:  3 ota_1            OTA app          00 11 00190000 00180000
+  44.48  I (87) boot:  4 nvs              WiFi data        01 02 00310000 00080000
+  44.48  I (94) boot: End of partition table
+  44.48  I (97) esp_image: segment 0: paddr=00190020 vaddr=3f400020 size=24830h (149552) map
+  44.55  I (158) esp_image: segment 1: paddr=001b4858 vaddr=3ffbdb60 size=049c8h ( 18888) load
+  44.55  I (166) esp_image: segment 2: paddr=001b9228 vaddr=40080000 size=06df0h ( 28144) load
+  44.55  I (178) esp_image: segment 3: paddr=001c0020 vaddr=400d0020 size=8a2e8h (565992) map
+  44.76  I (382) esp_image: segment 4: paddr=0024a310 vaddr=40086df0 size=10264h ( 66148) load
+  44.82  I (410) esp_image: segment 5: paddr=0025a57c vaddr=50000000 size=00084h (   132) 
+  44.82  I (422) boot: Loaded app from partition at offset 0x190000
+  44.82  I (422) boot: Disabling RNG early entropy source...
+  44.82  I (432) cpu_start: Unicore app
+  44.82  I (433) cpu_start: Single core mode
+  44.82  I (441) cpu_start: GPIO 3 and 1 are used as console UART I/O pins
+  44.82  I (441) cpu_start: Pro cpu start user code
+  44.82  I (441) cpu_start: cpu freq: 160000000 Hz
+  44.82  I (445) app_init: Application information:
+  44.86  I (448) app_init: Project name:     libespidf
+  44.86  I (453) app_init: App version:      2fd4641-dirty
+  44.86  I (457) app_init: Compile time:     Jan  1 1980 00:00:00
+  44.86  I (462) app_init: ELF file SHA256:  cafae8ad6...
+  44.86  I (466) app_init: ESP-IDF:          v5.5.5
+  44.86  I (470) efuse_init: Min chip rev:     v0.0
+  44.86  I (474) efuse_init: Max chip rev:     v3.99 
+  44.86  I (478) efuse_init: Chip rev:         v1.0
+  44.86  I (482) heap_init: Initializing. RAM available for dynamic allocation:
+  44.86  I (488) heap_init: At 3FFAFF10 len 000000F0 (0 KiB): DRAM
+  44.90  I (493) heap_init: At 3FFB6388 len 00001C78 (7 KiB): DRAM
+  44.90  I (498) heap_init: At 3FFB9A20 len 00004108 (16 KiB): DRAM
+  44.90  I (504) heap_init: At 3FFC4010 len 0001BFF0 (111 KiB): DRAM
+  44.90  I (509) heap_init: At 3FFE0440 len 0001FBC0 (126 KiB): D/IRAM
+  44.90  I (514) heap_init: At 40078000 len 00008000 (32 KiB): IRAM
+  44.90  I (520) heap_init: At 40097054 len 00008FAC (35 KiB): IRAM
+  44.90  I (525) heap_init: At 3FF80000 len 00002000 (8 KiB): RTCRAM
+  44.90  I (531) spi_flash: detected chip: gd
+  44.90  I (533) spi_flash: flash io: dio
+  44.96  W (536) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+  44.96  I (547) coexist: coex firmware version: 6f3d08c
+  44.96  I (551) main_task: Started on CPU0
+  44.97  I (551) main_task: Calling app_main()
+  44.97  I (551) esp_idf_svc::ota: Dropped
+  44.97  I (561) firmware: build 0.1.0+1797431215, slot ota_1 Valid, boot 3, wake: timer
+  44.97  I (571) uart: queue free spaces: 10
+  44.97  I (581) esp_idf_svc::ota: Dropped
+  44.97  I (581) firmware: INT1_SRC = 0x15
+  45.22  I (821) firmware: X =    73 mg, Y =  -887 mg, Z =   356 mg, T = 22.56 C, ADC2 = -91 (4198 mV, 100 %), USB on
+  45.23  W (821) BTDM_INIT: esp_bt_controller_rom_mem_release already released, mode 2
+  45.23  I (821) BTDM_INIT: BT controller compile version [e02a38e]
+  45.23  I (831) BTDM_INIT: Using main XTAL as clock source
+  45.23  I (831) BTDM_INIT: Bluetooth MAC: XX:XX:XX:XX:XX:XX
+  45.23  I (841) phy_init: phy_version 4863,a3a4459,Oct 28 2025,14:30:06
+  45.46  I (1101) esp32_nimble::ble_device: BLE Host Task Started
+  45.53  I (1131) esp32_nimble::ble_device: Device Address: XX:XX:XX:XX:XX:XX
+  45.53  I (1141) NimBLE: GAP procedure initiated: advertise; 
+  45.53  I (1141) NimBLE: disc_mode=2
+  45.53  I (1141) NimBLE:  adv_channel_map=0 own_addr_type=0 adv_filter_policy=0 adv_itvl_min=160 adv_itvl_max=160
+  45.53  I (1151) NimBLE: 
+  45.53  
+  48.53  I (4151) firmware: deep sleep: awake 3622 ms since boot, INT1 = 0, wake in 20 s or on motion

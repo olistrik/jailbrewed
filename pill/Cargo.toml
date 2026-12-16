@@ -28,6 +28,7 @@ opt-level = "z"
 anyhow = "1"
 log = "0.4"
 esp-idf-svc = "0.54"
+esp32-nimble = "0.14"
 serial-ota = { path = "../crates/serial-ota" }
 
 [build-dependencies]

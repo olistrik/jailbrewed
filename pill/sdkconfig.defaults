@@ -9,3 +9,9 @@ CONFIG_ESP_MAIN_TASK_STACK_SIZE=8000
 # The stock bootloader has app rollback enabled (see HARDWARE.md). With this setting the
 # OTA code writes a new app as NEW, and the app must mark itself valid.
 CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+# Bluetooth LE with NimBLE (as the stock firmware), no Classic Bluetooth
+CONFIG_BT_ENABLED=y
+CONFIG_BT_BLE_ENABLED=y
+CONFIG_BT_BLUEDROID_ENABLED=n
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BTDM_CTRL_MODE_BLE_ONLY=y

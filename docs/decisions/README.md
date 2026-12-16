@@ -8,3 +8,4 @@ To add an ADR, copy `adr-template.md` to `NNNN-short-title.md`, use the next fre
 | --- | --- | --- | --- |
 | [0001](0001-record-architecture-decisions-with-madr.md) | Record architecture decisions as MADR 4.0.0 files | accepted | Decisions live in `docs/decisions/`, one file each, with this index. |
 | [0002](0002-own-firmware-in-rust-on-esp-idf.md) | Write our own firmware in Rust on ESP-IDF (`std`) | accepted | Own Rust firmware on ESP-IDF v5.5.5 with esp-idf-svc; not a GravityMon port, not OpenPill, not `no_std` esp-hal (needs chip revision v3.0). |
+| [0003](0003-ble-config-and-ota-need-usb-power.md) | BLE configuration and OTA need USB power, for now | accepted | Setting writes and OTA over BLE work only while GPIO23 shows USB power; broadcasts always work; bonding with USB-only pairing is the planned next step. |
