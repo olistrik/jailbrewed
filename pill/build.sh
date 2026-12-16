@@ -2,6 +2,8 @@
 # Build both programs for the RAPT Pill and make flashable app images:
 #   target/firmware.bin, target/probe.bin
 #
+# FEATURES="wifi https" ./build.sh builds with cargo features (see Cargo.toml).
+#
 # Needs: the espup "esp" toolchain (~/export-esp.sh), ldproxy, esptool. See README.md.
 #
 # On NixOS this script adds workarounds:
@@ -12,6 +14,7 @@
 #    give it libstdc++, zlib, zstd and libxml2.
 set -euo pipefail
 cd "$(dirname "$0")"
+export CARGO_FEATURES="${FEATURES:-}"
 
 if [ -e /etc/NIXOS ]; then
   LIBS=""
@@ -24,11 +27,11 @@ if [ -e /etc/NIXOS ]; then
     export LD_LIBRARY_PATH=$LIBS
     . "$HOME/export-esp.sh"
     export PATH="$HOME/.cargo/bin:$PATH"
-    cargo build --release
+    cargo build --release --features "$CARGO_FEATURES"
   '
 else
   . "$HOME/export-esp.sh"
-  cargo build --release
+  cargo build --release --features "$CARGO_FEATURES"
 fi
 
 ELF2IMAGE=""

@@ -19,10 +19,22 @@ harness = false
 
 [profile.release]
 opt-level = "s"
+lto = "fat"
+codegen-units = 1
 
 [profile.dev]
 debug = true
 opt-level = "z"
+
+[features]
+# Wi-Fi reports (iSpindel JSON over HTTP POST); see src/wifi.rs
+wifi = []
+# TLS for https:// and mqtts:// (ESP-IDF CA bundle)
+https = ["wifi"]
+# mqtt:// and mqtts:// reports
+mqtt = ["wifi"]
+# Captive portal for the Wi-Fi settings, in the pairing window; see src/portal.rs
+portal = ["wifi"]
 
 [dependencies]
 anyhow = "1"

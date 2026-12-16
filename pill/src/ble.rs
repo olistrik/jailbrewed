@@ -270,7 +270,7 @@ pub fn start_server() {
         uuid128!("6a627277-0102-4f6c-b5a1-2d6b3c9e0f11"),
         NimbleProperties::READ | NimbleProperties::WRITE | NimbleProperties::WRITE_ENC,
     );
-    settings_chr.lock().set_value(serde_json::to_string(&settings::current()).unwrap_or_default().as_bytes());
+    settings_chr.lock().set_value(serde_json::to_string(&settings::current().public()).unwrap_or_default().as_bytes());
     settings_chr.lock().on_write(|args| {
         if !bonded(args.desc()) {
             log::warn!("BLE: settings write refused, not bonded");
@@ -279,7 +279,7 @@ pub fn start_server() {
         }
         let result = merge_settings(args.recv_data()).and_then(settings::store);
         match result {
-            Ok(()) => log::info!("BLE: settings stored: {:?}", settings::current()),
+            Ok(()) => log::info!("BLE: settings stored: {:?}", settings::current().public()),
             Err(e) => {
                 log::warn!("BLE: settings write refused: {e}");
                 args.reject_with_error_code(ERR_BAD_SETTINGS);
@@ -288,7 +288,7 @@ pub fn start_server() {
     });
     // The stored value is what a read returns: keep it equal to the current settings.
     settings_chr.lock().on_read(|chr, _| {
-        chr.set_value(serde_json::to_string(&settings::current()).unwrap_or_default().as_bytes());
+        chr.set_value(serde_json::to_string(&settings::current().public()).unwrap_or_default().as_bytes());
     });
 
     add_ota_characteristics(&service);
@@ -403,6 +403,9 @@ fn merge_settings(json: &[u8]) -> Result<settings::Settings, String> {
         return Err("settings must be a JSON object".into());
     };
     for (k, v) in patch {
+        if k == "wifi_pass" && v.as_str() == Some(settings::PASSWORD_MASK) {
+            continue; // a read-back of the masked value: keep the stored password
+        }
         obj.insert(k.clone(), v.clone());
     }
     serde_json::from_value(value).map_err(|e| e.to_string())

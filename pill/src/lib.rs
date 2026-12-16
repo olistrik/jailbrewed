@@ -10,6 +10,10 @@ pub mod rapt;
 pub mod settings;
 pub mod calibration;
 pub mod tmp1075;
+#[cfg(feature = "wifi")]
+pub mod wifi;
+#[cfg(feature = "portal")]
+pub mod portal;
 
 /// Version and build time (Unix seconds). `PING` returns it, so the host can tell which
 /// build runs.

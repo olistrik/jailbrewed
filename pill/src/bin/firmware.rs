@@ -76,6 +76,10 @@ fn read_sensors(i2c: &mut I2cDriver, charger: &PinDriver<'_, Input>) -> anyhow::
 }
 
 /// Logs the reading and updates the BLE broadcast (if BLE runs).
+/// The last report in the iSpindel JSON format, for the Wi-Fi report.
+#[cfg_attr(not(feature = "wifi"), allow(dead_code))]
+static LAST_REPORT: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
 fn report(r: &Reading, cal: &Calibration, ble_on: bool) {
     let mv = battery::millivolts(r.adc2 as f32, cal.adc_cal);
     let pct = battery::percent(mv);
@@ -90,6 +94,18 @@ fn report(r: &Reading, cal: &Calibration, ble_on: bool) {
          ADC2 = {} ({mv} mV, {pct:.0} %), USB {usb}",
         r.adc2
     );
+    // iSpindel format: Brewfather, Home Assistant, BrewSpy and others accept it.
+    *LAST_REPORT.lock().unwrap() = serde_json::json!({
+        "name": if ble_on { settings::current().name } else { "jailbrewed Pill".into() },
+        "ID": 0,
+        "angle": round2(angle),
+        "temperature": r.temperature_c.map(round2),
+        "temp_units": "C",
+        "battery": (mv as f64 / 10.0).round() / 100.0,
+        "gravity": sg.map(|g| (g as f64 * 10_000.0).round() / 10_000.0),
+        "interval": if ble_on { settings::current().sleep_s } else { 0 },
+    })
+    .to_string();
     if ble_on {
         let status = serde_json::json!({
             "build": program_id("firmware"),
@@ -224,7 +240,7 @@ fn main() -> anyhow::Result<()> {
         usb_last = usb;
     };
     if nvs_ok {
-        log::info!("settings: {:?}", settings::current());
+        log::info!("settings: {:?}", settings::current().public());
         ble::start_server();
     }
     usb_edge(charger.is_low());
@@ -232,6 +248,30 @@ fn main() -> anyhow::Result<()> {
     // stays off on purpose, so the serial path alone counts then.
     serial_ota::confirm_running_app(serial_ok)?;
     read_and_report(&mut i2c, &charger, &cal, nvs_ok);
+
+    #[cfg(feature = "wifi")]
+    {
+        let modem = p.modem;
+        let sysloop = esp_idf_svc::eventloop::EspSystemEventLoop::take()?;
+        let s = settings::current();
+        if nvs_ok && s.wifi_report() {
+            let body = LAST_REPORT.lock().unwrap().clone();
+            match jailbrewed_pill::wifi::report(modem, sysloop, &s, &body) {
+                Ok(t) => log::info!("Wi-Fi report sent, {} ms", t.as_millis()),
+                Err(e) => log::warn!("Wi-Fi report failed: {e}"),
+            }
+        } else {
+            // The portal is open to anyone in range: only in the pairing window (ADR 0004).
+            #[cfg(feature = "portal")]
+            if nvs_ok && ble::pairing_open() {
+                if let Err(e) = jailbrewed_pill::portal::run(modem, sysloop, ble::pairing_open) {
+                    log::error!("portal: {e}");
+                }
+            }
+            #[cfg(not(feature = "portal"))]
+            let _ = (modem, sysloop);
+        }
+    }
 
     // Serial window. Then stay awake while USB power is connected (the battery does not
     // matter then, and BLE stays connectable), or while a host talks to the Pill.

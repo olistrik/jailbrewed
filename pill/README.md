@@ -127,6 +127,13 @@ Firmware updates and `erase_stock_secrets` also need USB power. On battery a BLE
 keeps the Pill awake for 60 s at most; with USB power the Pill stays awake, so it is always
 connectable.
 
+Wi-Fi reports (experimental, **not tested on a Pill yet**): build with
+`FEATURES="wifi https mqtt portal" ./build.sh`. Settings `wifi_ssid`, `wifi_pass` (reads show
+`********`) and `push_url` (`http://`, `https://`, `mqtt://` or `mqtts://`; for MQTT the path is
+the topic). Each wake then sends one report in the iSpindel JSON format. With `portal`, the
+Pill also opens an access point `jailbrewed-setup` with a setup page, only in the pairing
+window and only when no report is configured. Sizes: [docs/wifi-size.md](../docs/wifi-size.md).
+
 Firmware update over Bluetooth (about 25 s for a 940 KB image on Linux):
 
 ```sh
